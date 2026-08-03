@@ -37,6 +37,23 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Проверить части архива
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/parts.sha256 <<'CHECKSUMS'
+          fec6f8e9044c51104cf4b424d0fcdb7c1bf850e57e2718cecec401e84dd67a5a  source/parts/part-00.b64
+          29b05f794d3b561294a90eed72c95e034da7fcdff1dde4b06a159d75605ef81a  source/parts/part-01.b64
+          cff48964d0373db61993f6522290e73cfbe2e7d26afde6dd234c52e921a88df9  source/parts/part-02.b64
+          a8e0c2db33e21bc573f7d42429d702c2ebf8c89a485a79adea3ea54428f7fbf0  source/parts/part-03.b64
+          4e3738f2740946807abc27926dd0f928dcb774fd85e0362fb6dde32118464e11  source/parts/part-04.b64
+          6d18d6fb12d5094bc113615847b159133f4c33c930e6855f572a8f371811e1a1  source/parts/part-05.b64
+          57bf1212bf16923bd6ac612c9b2dde25bd66e3b830b238435620869e1d380e71  source/parts/part-06.b64
+          7a656494d5bf5c0ad941fa747b98c3d0356ea296da7be599dd1d5c9e06920d2d  source/parts/part-07.b64
+          CHECKSUMS
+          wc -c source/parts/part-*.b64
+          sha256sum --check --strict /tmp/parts.sha256
+
       - name: Восстановить архив исходников
         shell: bash
         run: |
