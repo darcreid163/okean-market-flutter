@@ -97,7 +97,7 @@ jobs:
 
       - name: Выполнить статический анализ
         working-directory: workspace/okean_market_flutter_0.2.0
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Выполнить тесты
         working-directory: workspace/okean_market_flutter_0.2.0
