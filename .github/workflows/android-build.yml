@@ -17,15 +17,15 @@ permissions:
 
 jobs:
   build-android:
-    name: Проверка и сборка APK
+    name: Проверка и сборка APK 0.3.0
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
 
     steps:
       - name: Получить репозиторий
         uses: actions/checkout@v4
 
-      - name: Проверить части архива
+      - name: Проверить части исходного архива
         shell: bash
         run: |
           set -euo pipefail
@@ -42,7 +42,7 @@ jobs:
           CHECKSUMS
           sha256sum --check --strict /tmp/parts.sha256
 
-      - name: Восстановить архив исходников
+      - name: Восстановить проект и наложить 0.3.0
         shell: bash
         run: |
           set -euo pipefail
@@ -61,9 +61,31 @@ jobs:
           echo "43d14adb33987de3209063b0e4f4894afcc043ef7bc47f16f6cc7d7689252e74  workspace/okean-market-flutter-v0.2.0.zip" | sha256sum --check --strict
           unzip -t workspace/okean-market-flutter-v0.2.0.zip
           unzip -q workspace/okean-market-flutter-v0.2.0.zip -d workspace
+          python3 ci/patch_source.py
+          rsync -a ci/v030_overlay/ workspace/okean_market_flutter_0.2.0/
+          mv workspace/okean_market_flutter_0.2.0 workspace/okean_market_flutter_0.3.0
+          mkdir -p workspace/okean_market_flutter_0.3.0/tool/signing
+          base64 --decode ci/signing/okean-test.jks.b64 > workspace/okean_market_flutter_0.3.0/tool/signing/okean-test.jks
+          test -s workspace/okean_market_flutter_0.3.0/tool/signing/okean-test.jks
 
-      - name: Применить исправления исходников
-        run: python3 ci/patch_source.py
+      - name: Получить фирменный логотип
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            --output /tmp/okean-logo.png \
+            'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png' \
+            || true
+          ls -lh /tmp/okean-logo.png 2>/dev/null || true
+
+      - name: Подготовить Python для графики
+        run: python3 -m pip install --user pillow
+
+      - name: Добавить логотип в приложение
+        run: |
+          python3 ci/prepare_branding.py \
+            --project workspace/okean_market_flutter_0.3.0 \
+            --source /tmp/okean-logo.png
 
       - name: Установить Java 17
         uses: actions/setup-java@v4
@@ -81,43 +103,57 @@ jobs:
         run: flutter --version
 
       - name: Создать Android-платформу
-        working-directory: workspace/okean_market_flutter_0.2.0
+        working-directory: workspace/okean_market_flutter_0.3.0
         shell: bash
         run: |
           flutter create --platforms=android --project-name okean_market_app --org market.okean .
           rm -f test/widget_test.dart
 
+      - name: Настроить Android, логотип и подпись
+        shell: bash
+        run: |
+          python3 ci/configure_android.py --project workspace/okean_market_flutter_0.3.0
+          python3 ci/prepare_branding.py \
+            --project workspace/okean_market_flutter_0.3.0 \
+            --source /tmp/okean-logo.png \
+            --android-icons
+
       - name: Установить зависимости
-        working-directory: workspace/okean_market_flutter_0.2.0
+        working-directory: workspace/okean_market_flutter_0.3.0
         run: flutter pub get
 
       - name: Нормализовать форматирование
-        working-directory: workspace/okean_market_flutter_0.2.0
+        working-directory: workspace/okean_market_flutter_0.3.0
         run: dart format lib test
 
       - name: Выполнить статический анализ
-        working-directory: workspace/okean_market_flutter_0.2.0
+        working-directory: workspace/okean_market_flutter_0.3.0
         run: flutter analyze --no-fatal-infos
 
       - name: Выполнить тесты
-        working-directory: workspace/okean_market_flutter_0.2.0
+        working-directory: workspace/okean_market_flutter_0.3.0
         run: flutter test
 
-      - name: Собрать установочный APK
-        working-directory: workspace/okean_market_flutter_0.2.0
-        run: flutter build apk --debug
+      - name: Собрать подписанный Release APK
+        working-directory: workspace/okean_market_flutter_0.3.0
+        run: flutter build apk --release
 
-      - name: Рассчитать SHA-256 APK
+      - name: Подготовить результаты
         shell: bash
-        run: sha256sum workspace/okean_market_flutter_0.2.0/build/app/outputs/flutter-apk/app-debug.apk | tee workspace/app-debug.apk.sha256
+        run: |
+          set -euo pipefail
+          cp workspace/okean_market_flutter_0.3.0/build/app/outputs/flutter-apk/app-release.apk workspace/okean-market-android-v0.3.0-release.apk
+          sha256sum workspace/okean-market-android-v0.3.0-release.apk | tee workspace/okean-market-android-v0.3.0-release.sha256
+          keytool -printcert -jarfile workspace/okean-market-android-v0.3.0-release.apk | tee workspace/okean-market-android-v0.3.0-certificate.txt
 
       - name: Сохранить APK
         uses: actions/upload-artifact@v4
         with:
-          name: okean-market-android-debug
+          name: okean-market-android-v0.3.0-release
           path: |
-            workspace/okean_market_flutter_0.2.0/build/app/outputs/flutter-apk/app-debug.apk
-            workspace/app-debug.apk.sha256
+            workspace/okean-market-android-v0.3.0-release.apk
+            workspace/okean-market-android-v0.3.0-release.sha256
+            workspace/okean-market-android-v0.3.0-certificate.txt
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
