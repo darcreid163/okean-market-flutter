@@ -1,0 +1,123 @@
+# Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
+# Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
+
+name: Android APK
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Проверка и сборка APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Получить репозиторий
+        uses: actions/checkout@v4
+
+      - name: Проверить части архива
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/parts.sha256 <<'CHECKSUMS'
+          fec6f8e9044c51104cf4b424d0fcdb7c1bf850e57e2718cecec401e84dd67a5a  source/parts/part-00.b64
+          29b05f794d3b561294a90eed72c95e034da7fcdff1dde4b06a159d75605ef81a  source/parts/part-01.b64
+          cff48964d0373db61993f6522290e73cfbe2e7d26afde6dd234c52e921a88df9  source/parts/part-02.b64
+          a8e0c2db33e21bc573f7d42429d702c2ebf8c89a485a79adea3ea54428f7fbf0  source/parts/part-03.b64
+          4e3738f2740946807abc27926dd0f928dcb774fd85e0362fb6dde32118464e11  source/parts/part-04.b64
+          ff3476ef10d1680f896f534779985c8b6d7409c8e43a1fb409b9f2ef47452b33  source/parts/part-05a.b64
+          a02be26612019dde1a8b3547a652a82b6ff53ed04c8dde679ab149b0b9bce9eb  source/parts/part-05b.b64
+          57bf1212bf16923bd6ac612c9b2dde25bd66e3b830b238435620869e1d380e71  source/parts/part-06.b64
+          7a656494d5bf5c0ad941fa747b98c3d0356ea296da7be599dd1d5c9e06920d2d  source/parts/part-07.b64
+          CHECKSUMS
+          sha256sum --check --strict /tmp/parts.sha256
+
+      - name: Восстановить архив исходников
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p workspace
+          cat \
+            source/parts/part-00.b64 \
+            source/parts/part-01.b64 \
+            source/parts/part-02.b64 \
+            source/parts/part-03.b64 \
+            source/parts/part-04.b64 \
+            source/parts/part-05a.b64 \
+            source/parts/part-05b.b64 \
+            source/parts/part-06.b64 \
+            source/parts/part-07.b64 \
+            | base64 --decode > workspace/okean-market-flutter-v0.2.0.zip
+          echo "43d14adb33987de3209063b0e4f4894afcc043ef7bc47f16f6cc7d7689252e74  workspace/okean-market-flutter-v0.2.0.zip" | sha256sum --check --strict
+          unzip -t workspace/okean-market-flutter-v0.2.0.zip
+          unzip -q workspace/okean-market-flutter-v0.2.0.zip -d workspace
+
+      - name: Применить исправления исходников
+        run: python3 ci/patch_source.py
+
+      - name: Установить Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Установить Flutter Stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Показать версию Flutter
+        run: flutter --version
+
+      - name: Создать Android-платформу
+        working-directory: workspace/okean_market_flutter_0.2.0
+        shell: bash
+        run: |
+          flutter create --platforms=android --project-name okean_market_app --org market.okean .
+          rm -f test/widget_test.dart
+
+      - name: Установить зависимости
+        working-directory: workspace/okean_market_flutter_0.2.0
+        run: flutter pub get
+
+      - name: Нормализовать форматирование
+        working-directory: workspace/okean_market_flutter_0.2.0
+        run: dart format lib test
+
+      - name: Выполнить статический анализ
+        working-directory: workspace/okean_market_flutter_0.2.0
+        run: flutter analyze --no-fatal-infos
+
+      - name: Выполнить тесты
+        working-directory: workspace/okean_market_flutter_0.2.0
+        run: flutter test
+
+      - name: Собрать установочный APK
+        working-directory: workspace/okean_market_flutter_0.2.0
+        run: flutter build apk --debug
+
+      - name: Рассчитать SHA-256 APK
+        shell: bash
+        run: sha256sum workspace/okean_market_flutter_0.2.0/build/app/outputs/flutter-apk/app-debug.apk | tee workspace/app-debug.apk.sha256
+
+      - name: Сохранить APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: okean-market-android-debug
+          path: |
+            workspace/okean_market_flutter_0.2.0/build/app/outputs/flutter-apk/app-debug.apk
+            workspace/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
