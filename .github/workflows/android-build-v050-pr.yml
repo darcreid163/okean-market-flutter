@@ -1,6 +1,6 @@
 # Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
 # Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
-name: Android APK 0.5.1 PR
+name: Android APK 0.5.2 PR
 on:
   pull_request:
     branches: [main]
@@ -8,8 +8,8 @@ on:
 permissions:
   contents: read
 jobs:
-  build-v051:
-    name: Проверка и сборка APK 0.5.1
+  build-v052:
+    name: Проверка и сборка APK 0.5.2
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -24,14 +24,16 @@ jobs:
                   path.write_bytes(b''.join(path.read_bytes().split()))
                   print(f'Normalized {path}')
           PY
-      - name: Восстановить проект 0.5.1 и проверить SHA-256
-        run: python3 ci/run_build_v051.py
-      - name: Получить и подготовить фирменный логотип
+      - name: Восстановить проект 0.5.2
+        run: python3 ci/run_build_v052.py
+      - name: Получить исходный логотип Океан.Маркет
         run: |
-          curl --fail --location --retry 3 --output /tmp/okean-logo.png 'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png' || true
+          set -euo pipefail
+          curl --fail --location --retry 3 --output /tmp/okean-logo.png 'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png'
           python3 -m pip install --user pillow
-          python3 ci/prepare_branding.py --project workspace/okean_market_flutter_0.5.1 --source /tmp/okean-logo.png
-          python3 workspace/okean_market_flutter_0.5.1/tool/create_logo_assets.py --project workspace/okean_market_flutter_0.5.1
+          mkdir -p workspace/okean_market_flutter_0.5.2/assets/images
+          cp /tmp/okean-logo.png workspace/okean_market_flutter_0.5.2/assets/images/okean_logo.png
+          python3 workspace/okean_market_flutter_0.5.2/tool/create_logo_assets.py --project workspace/okean_market_flutter_0.5.2
       - name: Установить Java 17
         uses: actions/setup-java@v4
         with:
@@ -43,43 +45,50 @@ jobs:
           channel: stable
           cache: true
       - name: Создать Android-платформу и применить брендинг
-        working-directory: workspace/okean_market_flutter_0.5.1
+        working-directory: workspace/okean_market_flutter_0.5.2
         run: |
           flutter create --platforms=android --project-name okean_market_app --org market.okean .
           rm -f test/widget_test.dart
           cd ../..
-          python3 ci/configure_android.py --project workspace/okean_market_flutter_0.5.1
-          python3 ci/prepare_branding.py --project workspace/okean_market_flutter_0.5.1 --source /tmp/okean-logo.png --android-icons
-          python3 workspace/okean_market_flutter_0.5.1/tool/configure_launcher_icons.py --project workspace/okean_market_flutter_0.5.1
-          python3 workspace/okean_market_flutter_0.5.1/tool/configure_native_splash.py --project workspace/okean_market_flutter_0.5.1
+          python3 ci/configure_android.py --project workspace/okean_market_flutter_0.5.2
+          python3 workspace/okean_market_flutter_0.5.2/tool/configure_launcher_icons.py --project workspace/okean_market_flutter_0.5.2
+          python3 workspace/okean_market_flutter_0.5.2/tool/configure_native_splash.py --project workspace/okean_market_flutter_0.5.2
+      - name: Проверить изменения интерфейса
+        run: |
+          set -euo pipefail
+          grep -q "assets/images/okean_logo.png" workspace/okean_market_flutter_0.5.2/lib/screens/splash_screen.dart
+          grep -q "crossAxisCount: 2" workspace/okean_market_flutter_0.5.2/lib/screens/discover_screen.dart
+          grep -q "itemCount: categories.length" workspace/okean_market_flutter_0.5.2/lib/screens/home_screen.dart
+          grep -q "FloatingActionButton.small" workspace/okean_market_flutter_0.5.2/lib/widgets/assistant_dock.dart
+          grep -q "okean_assistant_visible" workspace/okean_market_flutter_0.5.2/lib/screens/main_shell.dart
       - name: Форматировать, анализировать и тестировать
-        working-directory: workspace/okean_market_flutter_0.5.1
+        working-directory: workspace/okean_market_flutter_0.5.2
         run: |
           flutter pub get
           dart format lib test
           flutter analyze --no-fatal-infos
           flutter test
       - name: Собрать подписанный Release APK
-        working-directory: workspace/okean_market_flutter_0.5.1
+        working-directory: workspace/okean_market_flutter_0.5.2
         run: flutter build apk --release
       - name: Подготовить и проверить результаты
         run: |
           set -euo pipefail
-          APK='workspace/okean-market-android-v0.5.1-release.apk'
-          cp workspace/okean_market_flutter_0.5.1/build/app/outputs/flutter-apk/app-release.apk "$APK"
-          sha256sum "$APK" | tee workspace/okean-market-android-v0.5.1-release.sha256
+          APK='workspace/okean-market-android-v0.5.2-release.apk'
+          cp workspace/okean_market_flutter_0.5.2/build/app/outputs/flutter-apk/app-release.apk "$APK"
+          sha256sum "$APK" | tee workspace/okean-market-android-v0.5.2-release.sha256
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee workspace/okean-market-android-v0.5.1-certificate.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee workspace/okean-market-android-v0.5.2-certificate.txt
       - name: Сохранить APK
         uses: actions/upload-artifact@v4
         with:
-          name: okean-market-android-v0.5.1-release
+          name: okean-market-android-v0.5.2-release
           path: |
-            workspace/okean-market-android-v0.5.1-release.apk
-            workspace/okean-market-android-v0.5.1-release.sha256
-            workspace/okean-market-android-v0.5.1-certificate.txt
+            workspace/okean-market-android-v0.5.2-release.apk
+            workspace/okean-market-android-v0.5.2-release.sha256
+            workspace/okean-market-android-v0.5.2-certificate.txt
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
