@@ -70,6 +70,8 @@ def main() -> None:
         shutil.rmtree(new_project)
     shutil.copytree(ROOT / "ci" / "v051_overlay", old_project, dirs_exist_ok=True)
     old_project.rename(new_project)
+
+    subprocess.run([sys.executable, str(ROOT / "ci" / "patch_v051.py")], cwd=ROOT, check=True)
     print(f"Project ready: {new_project}")
 
 
