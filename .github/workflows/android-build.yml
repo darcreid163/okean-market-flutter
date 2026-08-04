@@ -1,35 +1,28 @@
 # Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
 # Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
-
 name: Android APK
-
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build-android:
     name: Проверка и сборка APK 0.4.1
     runs-on: ubuntu-latest
     timeout-minutes: 45
-
     steps:
       - name: Получить репозиторий
         uses: actions/checkout@v4
 
-      - name: Проверить части базового архива
+      - name: Проверить и восстановить базовый проект
         shell: bash
         run: |
           set -euo pipefail
-          cat > /tmp/parts.sha256 <<'CHECKSUMS'
+          cat > /tmp/base-parts.sha256 <<'CHECKSUMS'
           fec6f8e9044c51104cf4b424d0fcdb7c1bf850e57e2718cecec401e84dd67a5a  source/parts/part-00.b64
           29b05f794d3b561294a90eed72c95e034da7fcdff1dde4b06a159d75605ef81a  source/parts/part-01.b64
           cff48964d0373db61993f6522290e73cfbe2e7d26afde6dd234c52e921a88df9  source/parts/part-02.b64
@@ -40,27 +33,11 @@ jobs:
           57bf1212bf16923bd6ac612c9b2dde25bd66e3b830b238435620869e1d380e71  source/parts/part-06.b64
           7a656494d5bf5c0ad941fa747b98c3d0356ea296da7be599dd1d5c9e06920d2d  source/parts/part-07.b64
           CHECKSUMS
-          sha256sum --check --strict /tmp/parts.sha256
-
-      - name: Восстановить проект 0.3.0
-        shell: bash
-        run: |
-          set -euo pipefail
+          sha256sum --check --strict /tmp/base-parts.sha256
           mkdir -p workspace
-          cat \
-            source/parts/part-00.b64 \
-            source/parts/part-01.b64 \
-            source/parts/part-02.b64 \
-            source/parts/part-03.b64 \
-            source/parts/part-04.b64 \
-            source/parts/part-05a.b64 \
-            source/parts/part-05b.b64 \
-            source/parts/part-06.b64 \
-            source/parts/part-07.b64 \
-            | base64 --decode > workspace/okean-market-flutter-v0.2.0.zip
-          echo "43d14adb33987de3209063b0e4f4894afcc043ef7bc47f16f6cc7d7689252e74  workspace/okean-market-flutter-v0.2.0.zip" | sha256sum --check --strict
-          unzip -t workspace/okean-market-flutter-v0.2.0.zip
-          unzip -q workspace/okean-market-flutter-v0.2.0.zip -d workspace
+          cat source/parts/part-00.b64 source/parts/part-01.b64 source/parts/part-02.b64 source/parts/part-03.b64 source/parts/part-04.b64 source/parts/part-05a.b64 source/parts/part-05b.b64 source/parts/part-06.b64 source/parts/part-07.b64 | base64 --decode > workspace/base.zip
+          echo "43d14adb33987de3209063b0e4f4894afcc043ef7bc47f16f6cc7d7689252e74  workspace/base.zip" | sha256sum --check --strict
+          unzip -q workspace/base.zip -d workspace
           python3 ci/patch_source.py
           rsync -a ci/v030_overlay/ workspace/okean_market_flutter_0.2.0/
           mv workspace/okean_market_flutter_0.2.0 workspace/okean_market_flutter_0.3.0
@@ -71,7 +48,8 @@ jobs:
           set -euo pipefail
           cat > /tmp/v041-parts.sha256 <<'CHECKSUMS'
           4adcc99fce16f871c4083ce13505b491b5144f0273563c8699b72cdf15bb4358  source/v041-overlay/part-00.b64
-          5ceb2196330c1a916b295aa5440147a01325723dd3560647484a590346851e7e  source/v041-overlay/part-01.b64
+          f67f7ff7450857292ae8d2a122a6a3536d7112dc8b21ddc38bc103ea2d8f9700  source/v041-overlay/part-01a.b64
+          058926c3a45060639b8f78b1b7daed8681faa4c20d12373b7dc9c67a2c84b410  source/v041-overlay/part-01b.b64
           9292555bdd6e0286dbabf320c48c02d0ab118253b34596a4eaea3225e6a785d1  source/v041-overlay/part-02.b64
           1fbc0dd87f4144a96079163219cd4b8fe7d49520558d3f99eefc04989e51bce6  source/v041-overlay/part-03.b64
           016e59a76ebd55dc90e7014b3e69cb6e77b5cdc73a1644f38445cf3fa801c000  source/v041-overlay/part-04.b64
@@ -87,22 +65,12 @@ jobs:
           base64 --decode ci/signing/okean-test.jks.b64 > workspace/okean_market_flutter_0.4.1/tool/signing/okean-test.jks
           test -s workspace/okean_market_flutter_0.4.1/tool/signing/okean-test.jks
 
-      - name: Получить фирменный логотип
+      - name: Подготовить фирменную графику
         shell: bash
         run: |
-          curl --fail --location --retry 3 --retry-delay 2 \
-            --output /tmp/okean-logo.png \
-            'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png' \
-            || true
-
-      - name: Подготовить Python для графики
-        run: python3 -m pip install --user pillow
-
-      - name: Добавить логотип в приложение
-        run: |
-          python3 ci/prepare_branding.py \
-            --project workspace/okean_market_flutter_0.4.1 \
-            --source /tmp/okean-logo.png
+          curl --fail --location --retry 3 --output /tmp/okean-logo.png 'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png' || true
+          python3 -m pip install --user pillow
+          python3 ci/prepare_branding.py --project workspace/okean_market_flutter_0.4.1 --source /tmp/okean-logo.png
 
       - name: Установить Java 17
         uses: actions/setup-java@v4
@@ -116,51 +84,30 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Показать версию Flutter
-        run: flutter --version
-
-      - name: Создать Android-платформу
+      - name: Создать и настроить Android-проект
         working-directory: workspace/okean_market_flutter_0.4.1
-        shell: bash
         run: |
           flutter create --platforms=android --project-name okean_market_app --org market.okean .
           rm -f test/widget_test.dart
-
-      - name: Настроить Android, логотип, splash и подпись
-        shell: bash
-        run: |
+          cd ../..
           python3 ci/configure_android.py --project workspace/okean_market_flutter_0.4.1
-          python3 ci/prepare_branding.py \
-            --project workspace/okean_market_flutter_0.4.1 \
-            --source /tmp/okean-logo.png \
-            --android-icons
-          python3 workspace/okean_market_flutter_0.4.1/tool/configure_native_splash.py \
-            --project workspace/okean_market_flutter_0.4.1
+          python3 ci/prepare_branding.py --project workspace/okean_market_flutter_0.4.1 --source /tmp/okean-logo.png --android-icons
+          python3 workspace/okean_market_flutter_0.4.1/tool/configure_native_splash.py --project workspace/okean_market_flutter_0.4.1
 
-      - name: Установить зависимости
+      - name: Проверить приложение
         working-directory: workspace/okean_market_flutter_0.4.1
-        run: flutter pub get
-
-      - name: Нормализовать форматирование
-        working-directory: workspace/okean_market_flutter_0.4.1
-        run: dart format lib test
-
-      - name: Выполнить статический анализ
-        working-directory: workspace/okean_market_flutter_0.4.1
-        run: flutter analyze --no-fatal-infos
-
-      - name: Выполнить тесты
-        working-directory: workspace/okean_market_flutter_0.4.1
-        run: flutter test
+        run: |
+          flutter pub get
+          dart format lib test
+          flutter analyze --no-fatal-infos
+          flutter test
 
       - name: Собрать подписанный Release APK
         working-directory: workspace/okean_market_flutter_0.4.1
         run: flutter build apk --release
 
       - name: Подготовить результаты
-        shell: bash
         run: |
-          set -euo pipefail
           cp workspace/okean_market_flutter_0.4.1/build/app/outputs/flutter-apk/app-release.apk workspace/okean-market-android-v0.4.1-release.apk
           sha256sum workspace/okean-market-android-v0.4.1-release.apk | tee workspace/okean-market-android-v0.4.1-release.sha256
           keytool -printcert -jarfile workspace/okean-market-android-v0.4.1-release.apk | tee workspace/okean-market-android-v0.4.1-certificate.txt
