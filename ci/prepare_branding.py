@@ -111,7 +111,8 @@ def save_android_icons(project: Path, source: Image.Image) -> None:
             project / "android" / "app" / "src" / "main" / "res" / folder
         )
         target_dir.mkdir(parents=True, exist_ok=True)
-        icon = square_canvas(source, size, 0.08, NAVY)
+        # Белый фон ярлыка и фирменный логотип Океан.Маркет по центру.
+        icon = square_canvas(source, size, 0.10, WHITE)
         icon.save(target_dir / "ic_launcher.png", optimize=True)
         print(f"Saved {target_dir / 'ic_launcher.png'}")
 
