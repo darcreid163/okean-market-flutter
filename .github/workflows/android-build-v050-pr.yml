@@ -15,6 +15,14 @@ jobs:
     steps:
       - name: Получить репозиторий
         uses: actions/checkout@v4
+      - name: Нормализовать части архива 0.5.0
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in sorted(Path('source/v050-overlay').glob('*.b64')):
+              path.write_bytes(b''.join(path.read_bytes().split()))
+              print(f'Normalized {path}')
+          PY
       - name: Восстановить проект 0.5.0 и проверить SHA-256
         run: python3 ci/build_v050.py
       - name: Получить фирменный логотип
