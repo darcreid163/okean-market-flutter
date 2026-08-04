@@ -1,0 +1,7 @@
+1e36c707d78039463a7d0e5aaf906a7ef6e398837fd70ca91340a9b82fdce963  okean-mobile-api-v1.4.0.zip
+8680eb0de9549cde02ab6e0a818582352043d6a3789025c00b19ab36ae5caf63  okean-app-console-v1.0.0.zip
+034ca78963713ffd7f6742dd206fcf5337c46f55d3ca0c082481a51e4353b832  okean-mobile-server-pack-v1.0.0.zip
+
+Author: Андриянов Николай Геннадьевич
+Author Role: Сис-Админ Океан
+Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
