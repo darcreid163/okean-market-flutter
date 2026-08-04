@@ -1,0 +1,6 @@
+# Автор: Андриянов Николай Геннадьевич. Сис-Админ Океан.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    unused_import: ignore

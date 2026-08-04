@@ -33,6 +33,28 @@ def configure_manifest(project: Path) -> None:
     print(f"Configured {path}")
 
 
+def configure_splash_compatibility(project: Path) -> None:
+    """Remove the invalid framework-prefixed AndroidX splash attribute.
+
+    Flutter switches from LaunchTheme to NormalTheme through AndroidManifest
+    metadata, so postSplashScreenTheme is not required here.
+    """
+
+    path = project / "tool" / "configure_native_splash.py"
+    if not path.exists():
+        return
+
+    text = path.read_text(encoding="utf-8")
+    invalid_line = (
+        '        <item name="android:postSplashScreenTheme">'
+        '@style/NormalTheme</item>\n'
+    )
+    if invalid_line in text:
+        text = text.replace(invalid_line, "", 1)
+        path.write_text(text, encoding="utf-8")
+        print(f"Patched splash compatibility in {path}")
+
+
 def configure_signing(project: Path) -> None:
     signing_source = project / "tool" / "signing" / "okean-test.jks"
     signing_target = project / "android" / "app" / "okean-test.jks"
@@ -100,6 +122,7 @@ def main() -> None:
     parser.add_argument("--project", required=True, type=Path)
     args = parser.parse_args()
     configure_manifest(args.project)
+    configure_splash_compatibility(args.project)
     configure_signing(args.project)
 
 
