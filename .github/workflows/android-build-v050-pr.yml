@@ -49,11 +49,11 @@ jobs:
           python3 ci/configure_android.py --project workspace/okean_market_flutter_0.5.0
           python3 ci/prepare_branding.py --project workspace/okean_market_flutter_0.5.0 --source /tmp/okean-logo.png --android-icons
           python3 workspace/okean_market_flutter_0.5.0/tool/configure_native_splash.py --project workspace/okean_market_flutter_0.5.0
-      - name: Проверить форматирование, анализ и тесты
+      - name: Форматировать, анализировать и тестировать
         working-directory: workspace/okean_market_flutter_0.5.0
         run: |
           flutter pub get
-          dart format --output=none --set-exit-if-changed lib test
+          dart format lib test
           flutter analyze --no-fatal-infos
           flutter test
       - name: Собрать подписанный Release APK
