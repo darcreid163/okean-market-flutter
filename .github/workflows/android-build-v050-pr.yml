@@ -59,11 +59,16 @@ jobs:
       - name: Собрать подписанный Release APK
         working-directory: workspace/okean_market_flutter_0.5.0
         run: flutter build apk --release
-      - name: Подготовить результаты
+      - name: Подготовить и проверить результаты
         run: |
-          cp workspace/okean_market_flutter_0.5.0/build/app/outputs/flutter-apk/app-release.apk workspace/okean-market-android-v0.5.0-release.apk
-          sha256sum workspace/okean-market-android-v0.5.0-release.apk | tee workspace/okean-market-android-v0.5.0-release.sha256
-          keytool -printcert -jarfile workspace/okean-market-android-v0.5.0-release.apk | tee workspace/okean-market-android-v0.5.0-certificate.txt
+          set -euo pipefail
+          APK='workspace/okean-market-android-v0.5.0-release.apk'
+          cp workspace/okean_market_flutter_0.5.0/build/app/outputs/flutter-apk/app-release.apk "$APK"
+          sha256sum "$APK" | tee workspace/okean-market-android-v0.5.0-release.sha256
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee workspace/okean-market-android-v0.5.0-certificate.txt
       - name: Сохранить APK
         uses: actions/upload-artifact@v4
         with:
