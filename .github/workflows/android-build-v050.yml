@@ -1,0 +1,206 @@
+# Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
+# Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
+
+name: Android APK 0.5.0
+
+on:
+  push:
+    branches:
+      - agent/mobile-0.5.0
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-v050:
+    name: Проверка и сборка APK 0.5.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Получить репозиторий
+        uses: actions/checkout@v4
+
+      - name: Восстановить базовый проект 0.3.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/base-parts.sha256 <<'CHECKSUMS'
+          fec6f8e9044c51104cf4b424d0fcdb7c1bf850e57e2718cecec401e84dd67a5a  source/parts/part-00.b64
+          29b05f794d3b561294a90eed72c95e034da7fcdff1dde4b06a159d75605ef81a  source/parts/part-01.b64
+          cff48964d0373db61993f6522290e73cfbe2e7d26afde6dd234c52e921a88df9  source/parts/part-02.b64
+          a8e0c2db33e21bc573f7d42429d702c2ebf8c89a485a79adea3ea54428f7fbf0  source/parts/part-03.b64
+          4e3738f2740946807abc27926dd0f928dcb774fd85e0362fb6dde32118464e11  source/parts/part-04.b64
+          ff3476ef10d1680f896f534779985c8b6d7409c8e43a1fb409b9f2ef47452b33  source/parts/part-05a.b64
+          a02be26612019dde1a8b3547a652a82b6ff53ed04c8dde679ab149b0b9bce9eb  source/parts/part-05b.b64
+          57bf1212bf16923bd6ac612c9b2dde25bd66e3b830b238435620869e1d380e71  source/parts/part-06.b64
+          7a656494d5bf5c0ad941fa747b98c3d0356ea296da7be599dd1d5c9e06920d2d  source/parts/part-07.b64
+          CHECKSUMS
+          sha256sum --check --strict /tmp/base-parts.sha256
+          mkdir -p workspace
+          cat \
+            source/parts/part-00.b64 \
+            source/parts/part-01.b64 \
+            source/parts/part-02.b64 \
+            source/parts/part-03.b64 \
+            source/parts/part-04.b64 \
+            source/parts/part-05a.b64 \
+            source/parts/part-05b.b64 \
+            source/parts/part-06.b64 \
+            source/parts/part-07.b64 \
+            | base64 --decode > workspace/base.zip
+          echo "43d14adb33987de3209063b0e4f4894afcc043ef7bc47f16f6cc7d7689252e74  workspace/base.zip" | sha256sum --check --strict
+          unzip -t workspace/base.zip
+          unzip -q workspace/base.zip -d workspace
+          python3 ci/patch_source.py
+          rsync -a ci/v030_overlay/ workspace/okean_market_flutter_0.2.0/
+          mv workspace/okean_market_flutter_0.2.0 workspace/okean_market_flutter_0.3.0
+
+      - name: Наложить обновление 0.4.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/v041-parts.sha256 <<'CHECKSUMS'
+          4adcc99fce16f871c4083ce13505b491b5144f0273563c8699b72cdf15bb4358  source/v041-overlay/part-00.b64
+          f67f7ff7450857292ae8d2a122a6a3536d7112dc8b21ddc38bc103ea2d8f9700  source/v041-overlay/part-01a.b64
+          058926c3a45060639b8f78b1b7daed8681faa4c20d12373b7dc9c67a2c84b410  source/v041-overlay/part-01b.b64
+          9292555bdd6e0286dbabf320c48c02d0ab118253b34596a4eaea3225e6a785d1  source/v041-overlay/part-02.b64
+          1fbc0dd87f4144a96079163219cd4b8fe7d49520558d3f99eefc04989e51bce6  source/v041-overlay/part-03.b64
+          016e59a76ebd55dc90e7014b3e69cb6e77b5cdc73a1644f38445cf3fa801c000  source/v041-overlay/part-04.b64
+          CHECKSUMS
+          sha256sum --check --strict /tmp/v041-parts.sha256
+          cat \
+            source/v041-overlay/part-00.b64 \
+            source/v041-overlay/part-01a.b64 \
+            source/v041-overlay/part-01b.b64 \
+            source/v041-overlay/part-02.b64 \
+            source/v041-overlay/part-03.b64 \
+            source/v041-overlay/part-04.b64 \
+            | base64 --decode > /tmp/v041-overlay.zip
+          echo "3a99679516100a006e72a4a6608e8289eb2cd0816634dab1707c52eb0e5ae2bf  /tmp/v041-overlay.zip" | sha256sum --check --strict
+          unzip -t /tmp/v041-overlay.zip
+          unzip -q /tmp/v041-overlay.zip -d .
+          rsync -a ci/v041_overlay/ workspace/okean_market_flutter_0.3.0/
+          mv workspace/okean_market_flutter_0.3.0 workspace/okean_market_flutter_0.4.1
+
+      - name: Проверить и наложить обновление 0.5.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/v050-parts.sha256 <<'CHECKSUMS'
+          483d425eae5832b3e25f086b2bc60e498900d0db78190c53364fd68ae379cc9a  source/v050-overlay/part-00.b64
+          010ba60be7edf93c54186dd9e2c04ab4f91ae0805e94e3fd6bd5565e90eb2cd5  source/v050-overlay/part-01.b64
+          6d4812e5fdd18f55617e77480570b573ba0b8476be65afe304763cbbee2fae50  source/v050-overlay/part-02.b64
+          c73296273015a1a85e8990c5d29a627197aae3a51adcef42ce8ac7e43f5aadc6  source/v050-overlay/part-03.b64
+          6fe73683d290acfc79ac5f209984a4f411d236e8903592561cdef6b98b600b0e  source/v050-overlay/part-04.b64
+          daa2135b10bc3bc71a2977943ca73fd226f88539d0575787d9aa16649e15818d  source/v050-overlay/part-06-small.b64
+          985f04a46f697fd9301110fd47d8b0638d07169b717229194c8c5b8caf962029  source/v050-overlay/part-07-small.b64
+          bf485e8ac837ca0894e08a7acf62285ab9edbec1b39624ecdf6c3b4be7504495  source/v050-overlay/part-08-small.b64
+          4192eb742adc5b5e5cbbc568083eca433c5c1a84e9eb56229acd9b31719ff2bf  source/v050-overlay/part-09-small.b64
+          4550ae2f1dc84ae2d32933fd085ed70479264070fff2c6a37d52186d77d2f9b6  source/v050-overlay/part-10-small.b64
+          63e8a733912bf023518685bc813c9a1866d27365f5feea9869cfea43fdfa3d84  source/v050-overlay/part-11-small.b64
+          0c158600095b6f16732786f9cc9a16eed5f19cd514b88ffce334ebed3da3f020  source/v050-overlay/part-12-small.b64
+          ab1836097be503669e6c521834768f5ca30cf1e0594fa08b708c8e44b42e29cd  source/v050-overlay/part-13-small.b64
+          530ac8ec2f988a6cd05377f7e4c4fac4e004c7964b5c2bf9174a87c81b499945  source/v050-overlay/part-14a-small.b64
+          5992f05ed8fab4619b95397ae972d63fde42ad0c62599db9ba433589673ac3f0  source/v050-overlay/part-14b-small.b64
+          206b001b11f726f1067f26fcaaaa01486e1b63a01eb0dfe69521c2aafe7e976e  source/v050-overlay/part-15a-small.b64
+          2187fee165baab1a1445526a2edb866f568f6ea31040e352a5e8aa6b06254041  source/v050-overlay/part-15b-small.b64
+          3d574720772b0290797a6c8c5e3296fa8069eb14d69205629a2199645e6c425f  source/v050-overlay/part-16-small.b64
+          1434371b89767a81ed98f42fbd94ae4c42e9cfaa86b49412796f1f8d6fb8dc81  source/v050-overlay/part-17-small.b64
+          f45812c535e1b602e9c00b8794b2c0023c68c5ebdc581f749757af57cdfb3621  source/v050-overlay/part-18-small.b64
+          CHECKSUMS
+          sha256sum --check --strict /tmp/v050-parts.sha256
+          cat \
+            source/v050-overlay/part-00.b64 \
+            source/v050-overlay/part-01.b64 \
+            source/v050-overlay/part-02.b64 \
+            source/v050-overlay/part-03.b64 \
+            source/v050-overlay/part-04.b64 \
+            source/v050-overlay/part-06-small.b64 \
+            source/v050-overlay/part-07-small.b64 \
+            source/v050-overlay/part-08-small.b64 \
+            source/v050-overlay/part-09-small.b64 \
+            source/v050-overlay/part-10-small.b64 \
+            source/v050-overlay/part-11-small.b64 \
+            source/v050-overlay/part-12-small.b64 \
+            source/v050-overlay/part-13-small.b64 \
+            source/v050-overlay/part-14a-small.b64 \
+            source/v050-overlay/part-14b-small.b64 \
+            source/v050-overlay/part-15a-small.b64 \
+            source/v050-overlay/part-15b-small.b64 \
+            source/v050-overlay/part-16-small.b64 \
+            source/v050-overlay/part-17-small.b64 \
+            source/v050-overlay/part-18-small.b64 \
+            | base64 --decode > /tmp/v050-overlay.zip
+          echo "8be73917e91e67ef23ae2eafb6586994e100f96fa35a387f19c2ebb7cecf4c3c  /tmp/v050-overlay.zip" | sha256sum --check --strict
+          unzip -t /tmp/v050-overlay.zip
+          unzip -q /tmp/v050-overlay.zip -d .
+          rsync -a ci/v050_overlay/ workspace/okean_market_flutter_0.4.1/
+          mv workspace/okean_market_flutter_0.4.1 workspace/okean_market_flutter_0.5.0
+          mkdir -p workspace/okean_market_flutter_0.5.0/tool/signing
+          base64 --decode ci/signing/okean-test.jks.b64 > workspace/okean_market_flutter_0.5.0/tool/signing/okean-test.jks
+          test -s workspace/okean_market_flutter_0.5.0/tool/signing/okean-test.jks
+
+      - name: Подготовить фирменную графику
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 --output /tmp/okean-logo.png 'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png' || true
+          python3 -m pip install --user pillow
+          python3 ci/prepare_branding.py --project workspace/okean_market_flutter_0.5.0 --source /tmp/okean-logo.png
+
+      - name: Установить Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Установить Flutter Stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Создать и настроить Android-проект
+        working-directory: workspace/okean_market_flutter_0.5.0
+        shell: bash
+        run: |
+          flutter create --platforms=android --project-name okean_market_app --org market.okean .
+          rm -f test/widget_test.dart
+          cd ../..
+          python3 ci/configure_android.py --project workspace/okean_market_flutter_0.5.0
+          python3 ci/prepare_branding.py --project workspace/okean_market_flutter_0.5.0 --source /tmp/okean-logo.png --android-icons
+          python3 workspace/okean_market_flutter_0.5.0/tool/configure_native_splash.py --project workspace/okean_market_flutter_0.5.0
+
+      - name: Проверить приложение
+        working-directory: workspace/okean_market_flutter_0.5.0
+        shell: bash
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Собрать подписанный Release APK
+        working-directory: workspace/okean_market_flutter_0.5.0
+        run: flutter build apk --release
+
+      - name: Подготовить результаты
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp workspace/okean_market_flutter_0.5.0/build/app/outputs/flutter-apk/app-release.apk workspace/okean-market-android-v0.5.0-release.apk
+          sha256sum workspace/okean-market-android-v0.5.0-release.apk | tee workspace/okean-market-android-v0.5.0-release.sha256
+          keytool -printcert -jarfile workspace/okean-market-android-v0.5.0-release.apk | tee workspace/okean-market-android-v0.5.0-certificate.txt
+
+      - name: Сохранить APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: okean-market-android-v0.5.0-release
+          path: |
+            workspace/okean-market-android-v0.5.0-release.apk
+            workspace/okean-market-android-v0.5.0-release.sha256
+            workspace/okean-market-android-v0.5.0-certificate.txt
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
