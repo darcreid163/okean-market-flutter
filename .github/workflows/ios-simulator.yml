@@ -1,0 +1,119 @@
+# Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
+# Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
+name: iOS Simulator 0.5.2
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios-build-request/**'
+      - 'ci/configure_ios.py'
+      - '.github/workflows/ios-simulator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-simulator:
+    name: Проверка и сборка iOS Simulator
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Получить репозиторий
+        uses: actions/checkout@v4
+
+      - name: Нормализовать части архивов
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for folder in ('source/v050-overlay', 'source/v050-clean', 'source/v051-overlay'):
+              for path in sorted(Path(folder).glob('*.b64')):
+                  path.write_bytes(b''.join(path.read_bytes().split()))
+                  print(f'Normalized {path}')
+          PY
+
+      - name: Восстановить Flutter 0.5.2
+        run: python3 ci/run_build_v052.py
+
+      - name: Установить Flutter Stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Проверить Xcode и Flutter
+        run: |
+          xcodebuild -version
+          flutter --version
+          flutter doctor -v
+
+      - name: Создать iOS-платформу
+        working-directory: workspace/okean_market_flutter_0.5.2
+        run: |
+          flutter create --platforms=ios --project-name okean_market_app --org market.okean .
+          rm -f test/widget_test.dart
+
+      - name: Получить логотип и подготовить iOS-оформление
+        run: |
+          curl --fail --location --retry 3 --output /tmp/okean-logo.png 'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png'
+          python3 -m pip install --user pillow
+          python3 ci/configure_ios.py --project workspace/okean_market_flutter_0.5.2 --source /tmp/okean-logo.png
+
+      - name: Форматировать, анализировать и тестировать
+        working-directory: workspace/okean_market_flutter_0.5.2
+        run: |
+          flutter pub get
+          dart format lib test
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Собрать приложение для iOS Simulator
+        working-directory: workspace/okean_market_flutter_0.5.2
+        run: flutter build ios --simulator --debug
+
+      - name: Проверить iOS-приложение
+        run: |
+          set -euo pipefail
+          APP='workspace/okean_market_flutter_0.5.2/build/ios/iphonesimulator/Runner.app'
+          test -d "$APP"
+          test -f "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          file "$APP/Runner"
+          codesign -dv --verbose=4 "$APP" 2>&1 | tee workspace/okean-market-ios-v0.5.2-simulator-codesign.txt || true
+
+      - name: Упаковать iOS Simulator
+        run: |
+          set -euo pipefail
+          APP='workspace/okean_market_flutter_0.5.2/build/ios/iphonesimulator/Runner.app'
+          OUT='workspace/okean-market-ios-v0.5.2-simulator.zip'
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT"
+          shasum -a 256 "$OUT" | tee workspace/okean-market-ios-v0.5.2-simulator.sha256
+          cat > workspace/INSTALL-IOS-SIMULATOR.txt <<'TXT'
+          Океан.Маркет iOS 0.5.2 — тестовая сборка для Apple iOS Simulator.
+
+          Эта сборка запускается только на Mac через Xcode Simulator и не устанавливается на физический iPhone.
+
+          Установка:
+          1. Установите Xcode и откройте Simulator.
+          2. Распакуйте ZIP.
+          3. Перетащите Runner.app в окно запущенного Simulator.
+
+          Для установки на настоящий iPhone необходима подписанная IPA-сборка через Apple Developer / TestFlight.
+          TXT
+
+      - name: Сохранить iOS-артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: okean-market-ios-v0.5.2-simulator
+          path: |
+            workspace/okean-market-ios-v0.5.2-simulator.zip
+            workspace/okean-market-ios-v0.5.2-simulator.sha256
+            workspace/okean-market-ios-v0.5.2-simulator-codesign.txt
+            workspace/INSTALL-IOS-SIMULATOR.txt
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
