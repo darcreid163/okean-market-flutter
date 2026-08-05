@@ -59,8 +59,11 @@ jobs:
       - name: Получить логотип и подготовить iOS-оформление
         run: |
           curl --fail --location --retry 3 --output /tmp/okean-logo.png 'https://okean.market/wp-content/uploads/2026/07/ChatGPT-Image-6-%D0%B8%D1%8E%D0%BB.-2026-%D0%B3.-12_23_37.png'
-          python3 -m pip install --user pillow
-          python3 ci/configure_ios.py --project workspace/okean_market_flutter_0.5.2 --source /tmp/okean-logo.png
+          python3 -m venv /tmp/okean-ios-venv
+          source /tmp/okean-ios-venv/bin/activate
+          python -m pip install --upgrade pip
+          python -m pip install pillow
+          python ci/configure_ios.py --project workspace/okean_market_flutter_0.5.2 --source /tmp/okean-logo.png
 
       - name: Форматировать, анализировать и тестировать
         working-directory: workspace/okean_market_flutter_0.5.2
