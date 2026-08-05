@@ -1,0 +1,120 @@
+# Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
+# Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
+name: Android APK 0.5.3 PR
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-v053:
+    name: Проверка и сборка APK 0.5.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@v4
+
+      - name: Установить Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Установить Flutter 3.44.8
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+
+      - name: Восстановить исходный код 0.5.3
+        run: |
+          set -euo pipefail
+          mkdir -p workspace/okean_market_flutter_0.5.3
+          cat ci/v053-source/source.b64.part.* | base64 --decode > /tmp/okean-market-flutter-v0.5.3-android-source.zip
+          echo 'a6d2091aaa4a87adfb2e247f8fe4eaa99d0b8b9de67232cd95d1d62a08aeaadc  /tmp/okean-market-flutter-v0.5.3-android-source.zip' | sha256sum --check
+          unzip -q /tmp/okean-market-flutter-v0.5.3-android-source.zip -d workspace/okean_market_flutter_0.5.3
+
+      - name: Настроить брендинг и подпись Android
+        working-directory: workspace/okean_market_flutter_0.5.3
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user pillow
+          python3 tool/create_logo_assets.py --project .
+          python3 tool/configure_launcher_icons.py --project .
+          python3 tool/configure_native_splash.py --project .
+          cp tool/signing/okean-test.jks android/app/okean-test.jks
+          printf '%s\n' \
+            'storePassword=okean-test-2026' \
+            'keyPassword=okean-test-2026' \
+            'keyAlias=okean_test' \
+            'storeFile=okean-test.jks' > android/key.properties
+
+      - name: Проверить визуальные изменения
+        working-directory: workspace/okean_market_flutter_0.5.3
+        run: |
+          set -euo pipefail
+          grep -q 'static const double _logoSize = 440' lib/screens/splash_screen.dart
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          sys.path.insert(0, str(Path('tool').resolve()))
+          from PIL import Image
+          from configure_launcher_icons import optical_mark_center_x
+
+          icon = Image.open('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png').convert('RGBA')
+          offset = abs(optical_mark_center_x(icon) - (icon.width - 1) / 2)
+          print(f'Launcher icon optical offset: {offset:.3f}px')
+          if offset > 1.0:
+              raise SystemExit('Launcher icon is not optically centred')
+          PY
+
+      - name: Анализировать и тестировать
+        working-directory: workspace/okean_market_flutter_0.5.3
+        run: |
+          set -euo pipefail
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Собрать подписанный Release APK
+        working-directory: workspace/okean_market_flutter_0.5.3
+        run: flutter build apk --release
+
+      - name: Проверить APK и подготовить результаты
+        run: |
+          set -euo pipefail
+          PROJECT='workspace/okean_market_flutter_0.5.3'
+          APK='workspace/okean-market-android-v0.5.3-release.apk'
+          cp "$PROJECT/build/app/outputs/flutter-apk/app-release.apk" "$APK"
+          sha256sum "$APK" | tee workspace/okean-market-android-v0.5.3-release.sha256
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee workspace/okean-market-android-v0.5.3-certificate.txt
+          "$AAPT" dump badging "$APK" | tee workspace/okean-market-android-v0.5.3-badging.txt
+          grep -q "package: name='market.okean.okean_market_app' versionCode='8' versionName='0.5.3'" workspace/okean-market-android-v0.5.3-badging.txt
+          grep -q "application-label:'Океан.Маркет'" workspace/okean-market-android-v0.5.3-badging.txt
+
+      - name: Сохранить APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: okean-market-android-v0.5.3-release
+          path: |
+            workspace/okean-market-android-v0.5.3-release.apk
+            workspace/okean-market-android-v0.5.3-release.sha256
+            workspace/okean-market-android-v0.5.3-certificate.txt
+            workspace/okean-market-android-v0.5.3-badging.txt
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
