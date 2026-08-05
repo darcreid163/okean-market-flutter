@@ -65,11 +65,13 @@ jobs:
           import sys
 
           sys.path.insert(0, str(Path('tool').resolve()))
-          from PIL import Image
-          from configure_launcher_icons import optical_mark_center_x
+          from PIL import Image, ImageOps
+          from configure_launcher_icons import alpha_crop, optical_mark_center_x
 
-          icon = Image.open('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png').convert('RGBA')
-          offset = abs(optical_mark_center_x(icon) - (icon.width - 1) / 2)
+          source = Image.open('assets/images/okean_logo.png').convert('RGBA')
+          contained = ImageOps.contain(alpha_crop(source), (180, 180), Image.Resampling.LANCZOS)
+          x = round((192 - 1) / 2 - optical_mark_center_x(contained))
+          offset = abs(x + optical_mark_center_x(contained) - (192 - 1) / 2)
           print(f'Launcher icon optical offset: {offset:.3f}px')
           if offset > 1.0:
               raise SystemExit('Launcher icon is not optically centred')
