@@ -44,6 +44,9 @@ class AuthRepository {
       return await _api.me();
     } on Exception {
       await _tokenStore.clearAccessToken();
+      // Do not keep a cart that belonged to the expired session. Otherwise the
+      // next guest session could see the previous user's cart.
+      await _tokenStore.clearCartToken();
       return null;
     }
   }

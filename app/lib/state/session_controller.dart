@@ -72,10 +72,17 @@ class SessionController extends ChangeNotifier {
   Future<void> logout() async {
     loading = true;
     notifyListeners();
-    await _repository.logout();
-    profile = null;
-    loading = false;
-    notifyListeners();
+    try {
+      await _repository.logout();
+    } on Exception {
+      // AuthRepository clears local tokens in its own `finally`. Even when the
+      // server is unreachable the app must leave the authenticated UI state,
+      // otherwise the profile stays visible after the token has been removed.
+    } finally {
+      profile = null;
+      loading = false;
+      notifyListeners();
+    }
   }
 
   void updateProfile(UserProfile value) {

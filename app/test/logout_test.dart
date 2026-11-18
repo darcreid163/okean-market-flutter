@@ -64,4 +64,24 @@ void main() {
     expect(await store.readAccessToken(), isNull);
     expect(await store.readCartToken(), isNull);
   });
+
+  test('an expired session also clears the cart token', () async {
+    final store = TokenStore();
+    final repository = repositoryWith(
+      MockClient(
+        (_) async => http.Response(
+          '{"message":"Недействительный токен"}',
+          401,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        ),
+      ),
+      store,
+    );
+
+    final profile = await repository.restore();
+
+    expect(profile, isNull);
+    expect(await store.readAccessToken(), isNull);
+    expect(await store.readCartToken(), isNull);
+  });
 }

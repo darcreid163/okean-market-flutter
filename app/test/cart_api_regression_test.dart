@@ -274,4 +274,32 @@ void main() {
       expect(CartData.looksLikeCart({'items': 'nope'}), isFalse);
     });
   });
+
+  group('ShippingRateData', () {
+    test('inherits the cart currency precision when the rate omits it', () {
+      final cart = CartData.fromJson({
+        'items': <dynamic>[],
+        'totals': {
+          'total_price': '0',
+          'currency_minor_unit': 0,
+          'currency_symbol': '₽',
+        },
+        'shipping_rates': [
+          {
+            'shipping_rates': [
+              {
+                'rate_id': 'flat_rate:1',
+                'name': 'Доставка',
+                'price': '500',
+                'selected': true,
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(cart.shippingRates.single.price, 500);
+      expect(cart.shippingRates.single.currencyDecimals, 0);
+    });
+  });
 }

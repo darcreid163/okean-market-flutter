@@ -141,8 +141,11 @@ class ShippingRateData {
   final String description;
   final int currencyDecimals;
 
-  factory ShippingRateData.fromJson(Map<String, dynamic> json) {
-    final minor = readInt(json['currency_minor_unit'], 2);
+  factory ShippingRateData.fromJson(
+    Map<String, dynamic> json, {
+    int fallbackDecimals = 2,
+  }) {
+    final minor = readInt(json['currency_minor_unit'], fallbackDecimals);
     return ShippingRateData(
       rateId: readString(json['rate_id']),
       name: decodeHtmlEntities(readString(json['name'])),
@@ -198,7 +201,9 @@ class CartData {
     final rates = <ShippingRateData>[];
     for (final package in readList(json['shipping_rates'])) {
       for (final rate in readList(readMap(package)['shipping_rates'])) {
-        rates.add(ShippingRateData.fromJson(readMap(rate)));
+        rates.add(
+          ShippingRateData.fromJson(readMap(rate), fallbackDecimals: minor),
+        );
       }
     }
     return CartData(
