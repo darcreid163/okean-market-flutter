@@ -1,7 +1,7 @@
 name: okean_market_app
 description: Мобильное приложение Океан.Маркет для Android и iOS.
 publish_to: none
-version: 0.6.1+9
+version: 0.6.2+10
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
