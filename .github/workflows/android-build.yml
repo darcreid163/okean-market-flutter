@@ -1,7 +1,7 @@
 # Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
 # Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
 
-name: Android APK 0.6.0
+name: Android APK 0.6.1
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build-android-v060:
-    name: Проверка и сборка APK 0.6.0
+    name: Проверка и сборка APK 0.6.1
     runs-on: ubuntu-latest
     timeout-minutes: 50
 
@@ -99,13 +99,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          cp app/build/app/outputs/flutter-apk/app-release.apk artifacts/okean-market-android-v0.6.0-release.apk
-          sha256sum artifacts/okean-market-android-v0.6.0-release.apk | tee artifacts/okean-market-android-v0.6.0-release.sha256
+          cp app/build/app/outputs/flutter-apk/app-release.apk artifacts/okean-market-android-v0.6.1-release.apk
+          sha256sum artifacts/okean-market-android-v0.6.1-release.apk | tee artifacts/okean-market-android-v0.6.0-release.sha256
           APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs artifacts/okean-market-android-v0.6.0-release.apk | tee artifacts/okean-market-android-v0.6.0-certificate.txt
           {
-            echo "version=0.6.0+8"
+            echo "version=0.6.1+9"
             echo "commit=${GITHUB_SHA}"
             echo "run=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -131,7 +131,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.6.0
-          name: Okean.market Android 0.6.0
+          name: Okean.market Android 0.6.1
           prerelease: true
           generate_release_notes: true
           body: |
