@@ -585,7 +585,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                     decoration: BoxDecoration(
                       color: index == _index
                           ? AppTheme.purple
-                          : const Color(0xFFD9CFF0),
+                          : AppTheme.oceanLight,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -610,7 +610,7 @@ class _BannerCard extends StatelessWidget {
     final useBrandGradient =
         banner.background.isEmpty || banner.background == '#06172F';
     final colors = useBrandGradient
-        ? const [Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFFA855F7)]
+        ? const [AppTheme.oceanDeep, AppTheme.ocean, AppTheme.turquoise]
         : [custom, Color.lerp(custom, AppTheme.purpleAccent, 0.45)!, custom];
     return Material(
       color: Colors.transparent,
@@ -796,7 +796,7 @@ class _QuickActions extends StatelessWidget {
               border: Border.all(color: AppTheme.stroke),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x0A2E1065),
+                  color: Color(0x0A07516D),
                   blurRadius: 12,
                   offset: Offset(0, 4),
                 ),
@@ -884,7 +884,7 @@ class _CategoryStrip extends StatelessWidget {
                           border: Border.all(color: AppTheme.stroke),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x0F2E1065),
+                              color: Color(0x0F07516D),
                               blurRadius: 14,
                               offset: Offset(0, 5),
                             ),
