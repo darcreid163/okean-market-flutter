@@ -221,7 +221,7 @@ class _AssistantDockState extends State<AssistantDock> {
               ),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0x1406172F))),
+                border: Border(top: BorderSide(color: Color(0x1407516D))),
               ),
               child: Row(
                 children: [
