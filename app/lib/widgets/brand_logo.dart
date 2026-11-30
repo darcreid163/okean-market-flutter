@@ -43,7 +43,7 @@ class BrandLogo extends StatelessWidget {
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x2606172F),
+                color: Color(0x2607516D),
                 blurRadius: 22,
                 offset: Offset(0, 10),
               ),
