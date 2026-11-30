@@ -4,29 +4,38 @@
 
 import 'package:flutter/material.dart';
 
-/// Purple marketplace design system.
-///
-/// The palette follows the approved reference layouts: a saturated violet
-/// header, white rounded cards, lavender page background and a warm sale
-/// accent. `navy` and `blue` are kept as aliases so older screens keep
-/// compiling while they are migrated.
+/// Единая морская палитра Okean.market.
+/// Синие оттенки используются для навигации и основных действий,
+/// бирюзовый — для акцентов, светлый ледяной фон — для рабочих экранов.
+/// Старые имена purple/blue оставлены как совместимые aliases.
 abstract final class AppTheme {
-  static const Color purple = Color(0xFF7C3AED);
-  static const Color purpleDark = Color(0xFF5B21B6);
-  static const Color purpleDeep = Color(0xFF2E1065);
-  static const Color purpleLight = Color(0xFFEDE9FE);
-  static const Color purpleSoft = Color(0xFFF6F2FF);
-  static const Color purpleAccent = Color(0xFFC084FC);
-  static const Color pink = Color(0xFFEC4899);
-  static const Color orange = Color(0xFFFF7A45);
-  static const Color green = Color(0xFF16A34A);
+  static const Color ocean = Color(0xFF087FA3);
+  static const Color oceanDark = Color(0xFF07516D);
+  static const Color oceanDeep = Color(0xFF073B55);
+  static const Color oceanLight = Color(0xFFDDF3F7);
+  static const Color oceanSoft = Color(0xFFF0F8FA);
+  static const Color turquoise = Color(0xFF18A6A6);
+  static const Color turquoiseLight = Color(0xFFDDF5F1);
+  static const Color cyan = Color(0xFF31B8D2);
+  static const Color orange = Color(0xFFFF8A3D);
+  static const Color green = Color(0xFF16A36A);
+  static const Color red = Color(0xFFDC2626);
 
-  static const Color navy = purpleDeep;
-  static const Color blue = purple;
-  static const Color surface = Color(0xFFF7F4FF);
-  static const Color text = Color(0xFF241533);
-  static const Color muted = Color(0xFF7C6F93);
-  static const Color stroke = Color(0x142E1065);
+  // Совместимость с существующими экранами, использующими прежние имена.
+  static const Color purple = ocean;
+  static const Color purpleDark = oceanDark;
+  static const Color purpleDeep = oceanDeep;
+  static const Color purpleLight = oceanLight;
+  static const Color purpleSoft = oceanSoft;
+  static const Color purpleAccent = cyan;
+  static const Color pink = turquoise;
+
+  static const Color navy = oceanDeep;
+  static const Color blue = ocean;
+  static const Color surface = Color(0xFFF3F8FA);
+  static const Color text = Color(0xFF153343);
+  static const Color muted = Color(0xFF66808D);
+  static const Color stroke = Color(0x1A07516D);
 
   static const double cardRadius = 24;
   static const double fieldRadius = 16;
@@ -34,32 +43,32 @@ abstract final class AppTheme {
   static const LinearGradient headerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF6D28D9), Color(0xFF9333EA), Color(0xFFA855F7)],
+    colors: [Color(0xFF064B68), Color(0xFF087FA3), Color(0xFF19A6B7)],
   );
 
   static const LinearGradient promoGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF4C1D95), Color(0xFF7C3AED)],
+    colors: [Color(0xFF073B55), Color(0xFF087FA3), Color(0xFF18A6A6)],
   );
 
   static List<BoxShadow> get cardShadow => const [
-    BoxShadow(color: Color(0x142E1065), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x1407516D), blurRadius: 24, offset: Offset(0, 8)),
   ];
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
-      seedColor: purple,
+      seedColor: ocean,
       brightness: Brightness.light,
-      primary: purple,
+      primary: ocean,
       onPrimary: Colors.white,
-      primaryContainer: purpleLight,
-      onPrimaryContainer: purpleDeep,
-      secondary: pink,
+      primaryContainer: oceanLight,
+      onPrimaryContainer: oceanDeep,
+      secondary: turquoise,
       onSecondary: Colors.white,
       surface: Colors.white,
       onSurface: text,
-      error: const Color(0xFFDC2626),
+      error: red,
     );
 
     final base = ThemeData(
@@ -73,7 +82,7 @@ abstract final class AppTheme {
       textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
       appBarTheme: const AppBarTheme(
         centerTitle: false,
-        backgroundColor: purple,
+        backgroundColor: oceanDark,
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -111,13 +120,13 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(fieldRadius),
-          borderSide: const BorderSide(color: purple, width: 1.4),
+          borderSide: const BorderSide(color: ocean, width: 1.4),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 52),
-          backgroundColor: purple,
+          backgroundColor: ocean,
           foregroundColor: Colors.white,
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
@@ -128,8 +137,8 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 52),
-          foregroundColor: purple,
-          side: const BorderSide(color: Color(0x337C3AED)),
+          foregroundColor: oceanDark,
+          side: const BorderSide(color: Color(0x40087FA3)),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(fieldRadius),
@@ -138,14 +147,14 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: purple,
+          foregroundColor: oceanDark,
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: Colors.white,
-        selectedColor: purple,
-        disabledColor: purpleLight,
+        selectedColor: ocean,
+        disabledColor: oceanLight,
         labelStyle: const TextStyle(fontWeight: FontWeight.w700),
         secondaryLabelStyle: const TextStyle(
           color: Colors.white,
@@ -158,30 +167,30 @@ abstract final class AppTheme {
         backgroundColor: Colors.white,
         elevation: 0,
         height: 68,
-        indicatorColor: purpleLight,
+        indicatorColor: oceanLight,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 11,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w900
                 : FontWeight.w600,
-            color: states.contains(WidgetState.selected) ? purple : muted,
+            color: states.contains(WidgetState.selected) ? oceanDark : muted,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            color: states.contains(WidgetState.selected) ? purple : muted,
+            color: states.contains(WidgetState.selected) ? oceanDark : muted,
           ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: purpleDeep,
+        backgroundColor: oceanDeep,
         contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dividerTheme: const DividerThemeData(color: stroke, thickness: 1),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: purple),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: ocean),
       tabBarTheme: const TabBarThemeData(
         labelColor: Colors.white,
         unselectedLabelColor: Colors.white70,
