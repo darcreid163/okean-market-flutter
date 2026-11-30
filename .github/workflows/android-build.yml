@@ -100,10 +100,10 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts
           cp app/build/app/outputs/flutter-apk/app-release.apk artifacts/okean-market-android-v0.6.1-release.apk
-          sha256sum artifacts/okean-market-android-v0.6.1-release.apk | tee artifacts/okean-market-android-v0.6.0-release.sha256
+          sha256sum artifacts/okean-market-android-v0.6.1-release.apk | tee artifacts/okean-market-android-v0.6.1-release.sha256
           APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs artifacts/okean-market-android-v0.6.0-release.apk | tee artifacts/okean-market-android-v0.6.0-certificate.txt
+          "$APKSIGNER" verify --verbose --print-certs artifacts/okean-market-android-v0.6.1-release.apk | tee artifacts/okean-market-android-v0.6.1-certificate.txt
           {
             echo "version=0.6.1+9"
             echo "commit=${GITHUB_SHA}"
@@ -116,11 +116,11 @@ jobs:
       - name: Сохранить APK и сведения о сборке
         uses: actions/upload-artifact@v4
         with:
-          name: okean-market-android-v0.6.0-release
+          name: okean-market-android-v0.6.1-release
           path: |
-            artifacts/okean-market-android-v0.6.0-release.apk
-            artifacts/okean-market-android-v0.6.0-release.sha256
-            artifacts/okean-market-android-v0.6.0-certificate.txt
+            artifacts/okean-market-android-v0.6.1-release.apk
+            artifacts/okean-market-android-v0.6.1-release.sha256
+            artifacts/okean-market-android-v0.6.1-certificate.txt
             artifacts/build-info.txt
           if-no-files-found: error
           retention-days: 90
@@ -130,16 +130,16 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.0
+          tag_name: v0.6.1
           name: Okean.market Android 0.6.1
           prerelease: true
           generate_release_notes: true
           body: |
-            Тестовая сборка Okean.market Android 0.6.0.
+            Тестовая сборка Okean.market Android 0.6.1.
 
             APK предназначен для внутреннего тестирования. Подписан стандартным debug-сертификатом; перед публикацией в Google Play потребуется production keystore.
           files: |
-            artifacts/okean-market-android-v0.6.0-release.apk
-            artifacts/okean-market-android-v0.6.0-release.sha256
-            artifacts/okean-market-android-v0.6.0-certificate.txt
+            artifacts/okean-market-android-v0.6.1-release.apk
+            artifacts/okean-market-android-v0.6.1-release.sha256
+            artifacts/okean-market-android-v0.6.1-certificate.txt
             artifacts/build-info.txt
