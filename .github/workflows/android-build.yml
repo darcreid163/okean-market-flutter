@@ -105,7 +105,7 @@ jobs:
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs artifacts/okean-market-android-v0.6.2-release.apk | tee artifacts/okean-market-android-v0.6.2-certificate.txt
           {
-            echo "version=0.6.2+9"
+            echo "version=0.6.2+10"
             echo "commit=${GITHUB_SHA}"
             echo "run=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
