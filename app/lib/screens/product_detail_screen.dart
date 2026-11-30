@@ -222,7 +222,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               border: Border(top: BorderSide(color: AppTheme.stroke)),
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x142E1065),
+                  color: Color(0x1407516D),
                   blurRadius: 20,
                   offset: Offset(0, -6),
                 ),
