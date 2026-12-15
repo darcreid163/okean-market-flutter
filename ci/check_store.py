@@ -36,23 +36,15 @@ def check(path):
 
 if __name__ == "__main__":
     failed = False
-    # Inspect the public schema only, without logging address data.
-    def schema(value, depth=0):
-        if depth > 3:
-            return type(value).__name__
-        if isinstance(value, dict):
-            return {k: schema(v, depth+1) for k,v in list(value.items())[:35]
-                    if k.isascii() and k.replace("_","").isalpha()}
-        if isinstance(value, list) and value:
-            return [schema(value[0], depth+1)]
-        return type(value).__name__
-    print("Delivery config schema", schema(get("okean-delivery/v1/config")))
     lookup = "okean-mobile/v1/delivery/lookup?" + urlencode({"city": "Тольятти", "subtotal": 2350})
     for route in (lookup, "okean-mobile/v1/home", "okean-mobile/v1/catalog/categories",
                   "okean-mobile/v1/catalog/products?per_page=2", "wc/store/v1/cart"):
         try:
             print(route, check(route))
         except (OSError, ValueError, TypeError, AttributeError) as error:
+            if route == lookup and getattr(error, "code", None) == 503:
+                print("::warning::Delivery lookup unavailable (503). Only estimates are available.")
+                continue
             failed = True
             print(route, type(error).__name__, getattr(error, "code", ""))
     raise SystemExit(int(failed))

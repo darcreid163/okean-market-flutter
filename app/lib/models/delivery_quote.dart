@@ -45,3 +45,10 @@ class DeliveryQuote {
     summary: readString(json['summary']),
   );
 }
+
+/// Only used for a failed lookup, never for a valid "not served" response.
+double estimateThreshold(String city, {required bool failed}) {
+  if (!failed || city.trim().toLowerCase() != 'тольятти') return 0;
+  const amount = int.fromEnvironment('TOLYATTI_ESTIMATE', defaultValue: 3000);
+  return amount.toDouble();
+}

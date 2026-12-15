@@ -85,10 +85,11 @@ class _DeliveryProgressState extends State<DeliveryProgress> {
       future: quote,
       builder: (context, snapshot) {
         final data = snapshot.data;
-        final threshold = data?.freeThreshold ?? 0;
+        final estimate = estimateThreshold(city, failed: snapshot.hasError);
+        final threshold = data?.freeThreshold ?? estimate;
         final show =
             snapshot.connectionState == ConnectionState.done &&
-            data?.found == true &&
+            (data?.found == true || estimate > 0) &&
             threshold > 0;
         final remaining = threshold - subtotal;
         final message = city.isEmpty
@@ -97,6 +98,8 @@ class _DeliveryProgressState extends State<DeliveryProgress> {
             ? 'Проверяем условия…'
             : !show
             ? 'Уточните условия у менеджера'
+            : estimate > 0
+            ? 'Ориентир — ${formatMoney(threshold, decimals: 0)}. ${remaining > 0 ? "Осталось ${formatMoney(remaining, decimals: widget.cart.currencyDecimals)}." : "Сумма достигнута."} Тариф недоступен, уточните у менеджера.'
             : remaining > 0
             ? 'До бесплатной доставки ${formatMoney(remaining, decimals: widget.cart.currencyDecimals, symbol: widget.cart.currencySymbol)}'
             : data?.available == true

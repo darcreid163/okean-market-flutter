@@ -1,9 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:okean_market_app/models/delivery_quote.dart';
 import 'package:okean_market_app/models/order.dart';
 import 'package:okean_market_app/models/product.dart';
 import 'package:okean_market_app/widgets/market_photos.dart';
 
 void main() {
+  test('delivery estimate is limited to failed Tolyatti requests', () {
+    expect(estimateThreshold(' ТОЛЬЯТТИ ', failed: true), 3000);
+    expect(estimateThreshold('Тольятти', failed: false), 0);
+    expect(estimateThreshold('Самара', failed: true), 0);
+  });
   test('matching items exclude favorites, cart and unavailable products', () {
     Product item(int id) => Product(
       id: id,

@@ -108,17 +108,24 @@ class _DeliveryLookupScreenState extends State<DeliveryLookupScreen> {
     setState(() {
       loading = true;
       error = null;
+      quote = null;
     });
     try {
       final result = await AppScope.of(context).mobileApi.delivery(
         city.text.trim(),
         double.tryParse(subtotal.text.replaceAll(',', '.')) ?? 0,
       );
-      setState(() => quote = result);
-    } on Exception catch (exception) {
-      setState(() => error = exception.toString());
+      if (mounted) setState(() => quote = result);
+    } on Exception {
+      if (!mounted) return;
+      final hint = estimateThreshold(city.text, failed: true);
+      setState(() {
+        error = hint > 0
+            ? 'Расчёт недоступен. Ориентир для бесплатной доставки — ${formatMoney(hint, decimals: 0)}. Уточните тариф у менеджера.'
+            : 'Расчёт недоступен. Уточните условия у менеджера.';
+      });
     } finally {
-      setState(() => loading = false);
+      if (mounted) setState(() => loading = false);
     }
   }
 }
