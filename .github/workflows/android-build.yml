@@ -96,10 +96,9 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get
-          dart format lib test
-          git diff -- lib test > "$RUNNER_TEMP/format.patch"
+          dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-fatal-infos
-          flutter test
+          flutter test --reporter expanded
 
 
       - name: Собрать Release APK для внутреннего тестирования
@@ -138,8 +137,6 @@ jobs:
           retention-days: 90
           compression-level: 0
 
-      - name: Проверить форматирование
-        run: cat "$RUNNER_TEMP/format.patch" && test ! -s "$RUNNER_TEMP/format.patch"
 
   publish:
     needs: [build-android-v063, storefront]

@@ -28,6 +28,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (cart.accepts(paymentMethod ?? '')) return paymentMethod;
     return cart.methods.firstOrNull?.id;
   }
+
   bool calculating = false;
 
   @override
@@ -114,11 +115,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ...services.cart.cart.shippingRates.map(
                   (rate) => RadioListTile<String>(
                     value: rate.rateId,
-                    groupValue:
-                        services.cart.cart.shippingRates
-                            .where((item) => item.selected)
-                            .map((item) => item.rateId)
-                            .firstOrNull,
+                    groupValue: services.cart.cart.shippingRates
+                        .where((item) => item.selected)
+                        .map((item) => item.rateId)
+                        .firstOrNull,
                     title: Text(rate.name),
                     subtitle: Text(
                       formatMoney(
