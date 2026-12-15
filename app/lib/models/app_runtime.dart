@@ -64,7 +64,7 @@ class AppRuntimeConfig {
 }
 
 abstract final class AppRuntime {
-  static const currentVersion = '0.6.0';
+  static const currentVersion = '0.7.0';
 }
 
 int compareVersions(String left, String right) {

@@ -144,15 +144,15 @@ class ProductCard extends StatelessWidget {
                     SizedBox(
                       height: MediaQuery.textScalerOf(context).scale(14) * 2.5,
                       child: Text(
-                      product.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        height: 1.2,
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          height: 1.2,
+                        ),
                       ),
-                    ),
                     ),
                     const SizedBox(height: 10),
                     ListenableBuilder(
@@ -173,7 +173,9 @@ class ProductCard extends StatelessWidget {
                           height: 48,
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                               backgroundColor: line == null
                                   ? AppTheme.ocean
                                   : AppTheme.oceanLight,
@@ -185,7 +187,8 @@ class ProductCard extends StatelessWidget {
                                 ? null
                                 : !canBuy
                                 ? onOpen
-                                : cart?.busy == true || line?.canIncrease == false
+                                : cart?.busy == true ||
+                                      line?.canIncrease == false
                                 ? null
                                 : onAdd,
                             child: FittedBox(

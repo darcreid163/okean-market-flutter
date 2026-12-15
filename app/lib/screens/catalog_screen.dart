@@ -144,7 +144,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           }
           final product = catalog.products[index];
           return ProductCard(
-          cart: services.cart,
+            cart: services.cart,
             product: product,
             favorite: services.favorites.contains(product.id),
             onOpen: () => Navigator.push(

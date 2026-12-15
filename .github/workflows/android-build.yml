@@ -97,10 +97,9 @@ jobs:
           set -euo pipefail
           flutter pub get
           dart format lib test
-          git diff -- lib test
+          git diff --exit-code -- lib test
           flutter analyze --no-fatal-infos
           flutter test --reporter expanded
-          git diff --exit-code -- lib test
 
 
       - name: Собрать Release APK для внутреннего тестирования

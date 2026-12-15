@@ -264,9 +264,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      gradient: AppTheme.headerGradient,
-    ),
+    decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
     child: SafeArea(
       bottom: false,
       child: Padding(
@@ -504,7 +502,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 196,
+            height: 110 + MediaQuery.textScalerOf(context).scale(14) * 9,
             child: PageView.builder(
               controller: _controller,
               itemCount: widget.banners.length,
@@ -587,7 +585,7 @@ class _BannerCard extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FractionallySizedBox(
-                    widthFactor: 0.52,
+                    widthFactor: 0.68,
                     child: CachedNetworkImage(
                       imageUrl: banner.imageUrl,
                       fit: BoxFit.cover,
@@ -599,39 +597,15 @@ class _BannerCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      colors.first.withValues(alpha: 0.96),
-                      colors.first.withValues(alpha: 0.55),
+                      AppTheme.oceanDeep.withValues(alpha: 0.92),
+                      AppTheme.oceanDeep.withValues(alpha: 0.70),
                       Colors.transparent,
                     ],
                   ),
                 ),
               ),
-              Positioned(
-                right: -28,
-                top: -34,
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 44,
-                bottom: -54,
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.all(22),
+                padding: const EdgeInsets.all(18),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
@@ -652,6 +626,8 @@ class _BannerCard extends StatelessWidget {
                             ),
                             child: Text(
                               banner.badge,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
@@ -666,7 +642,7 @@ class _BannerCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 25,
+                            fontSize: 23,
                             height: 1.03,
                             fontWeight: FontWeight.w900,
                           ),
@@ -697,6 +673,8 @@ class _BannerCard extends StatelessWidget {
                             ),
                             child: Text(
                               banner.buttonLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppTheme.purple,
                                 fontSize: 12,
@@ -731,11 +709,11 @@ class _QuickActions extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: items.take(8).length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.9,
+        mainAxisExtent: 76 + MediaQuery.textScalerOf(context).scale(11) * 2.2,
       ),
       itemBuilder: (context, index) {
         final item = items[index];

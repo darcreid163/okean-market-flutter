@@ -40,7 +40,7 @@ class FavoritesScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final product = controller.items[index];
                     return ProductCard(
-          cart: services.cart,
+                      cart: services.cart,
                       product: product,
                       favorite: true,
                       onOpen: () => Navigator.push(
