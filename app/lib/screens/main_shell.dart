@@ -89,7 +89,7 @@ class _MainShellState extends State<MainShell> {
         onAssistantVisibilityChanged: setAssistantVisible,
         onOpenDiscoverTab: openDiscoverTab,
       ),
-      CatalogScreen(searchFocus: searchFocus),
+      ListenableBuilder(listenable:services.session,builder:(context,_)=>CatalogScreen(key:ValueKey(services.session.profile?.id),searchFocus:searchFocus)),
       DiscoverScreen(initialTab: discoverTab, onOpenCatalog: () => openTab(1)),
       const CartScreen(),
       const ProfileScreen(),

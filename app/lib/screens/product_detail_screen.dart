@@ -28,12 +28,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
- final services=AppScope.of(context);
- final owner=services.session.profile?.id;
- future ??=services.catalog.details(widget.productId).then((product){
- if(mounted&&owner==services.session.profile?.id)services.catalog.history?.record('views','${product.id}|${product.name}');
- return product;
- });
+    final services = AppScope.of(context);
+    final owner = services.session.profile?.id;
+    future ??= services.catalog.details(widget.productId).then((product) {
+      if (mounted && owner == services.session.profile?.id)
+        services.catalog.history?.record(
+          'views',
+          '${product.id}|${product.name}',
+        );
+      return product;
+    });
   }
 
   void _retry() {
@@ -190,7 +194,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           SelectableText('Артикул: ${product.sku}'),
                       ],
                     ),
-if(product.packing!=null)Padding(padding:const EdgeInsets.only(top:12),child:PackPicker(product)),
+                    if (product.packing != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: PackPicker(product),
+                      ),
                     if (product.shortDescription.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),

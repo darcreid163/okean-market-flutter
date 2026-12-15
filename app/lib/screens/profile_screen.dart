@@ -266,7 +266,7 @@ class _SignedInBody extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-_WooSync(key:ValueKey(profile.id),profile:profile),
+      _WooSync(key: ValueKey(profile.id), profile: profile),
       if (profile.shipping.city.isNotEmpty || profile.billing.city.isNotEmpty)
         Card(
           child: ListTile(
@@ -396,48 +396,102 @@ class _Shortcuts extends StatelessWidget {
   );
 }
 
-class _WooSync extends StatefulWidget{
- const _WooSync({super.key,required this.profile});
- final UserProfile profile;
- @override
- State<_WooSync> createState()=>_WooSyncState();
+class _WooSync extends StatefulWidget {
+  const _WooSync({super.key, required this.profile});
+  final UserProfile profile;
+  @override
+  State<_WooSync> createState() => _WooSyncState();
 }
-class _WooSyncState extends State<_WooSync> with WidgetsBindingObserver{
- bool busy=false;
- bool external=false;
- String? status;
- @override
- void initState(){super.initState();WidgetsBinding.instance.addObserver(this);}
- @override
- void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
- @override
- void didChangeAppLifecycleState(AppLifecycleState state){
- if(state==AppLifecycleState.resumed&&external&&mounted){external=false;sync();}
- }
- Future<void> sync()async{
- if(busy)return;
- final services=AppScope.of(context);
- setState((){busy=true;status=null;});
- try{
- await services.synchronize();
- if(mounted)setState(()=>status='Данные обновлены');
- }on Exception{
- if(mounted)setState(()=>status='Не удалось обновить все данные. Повторите синхронизацию.');
- }finally{if(mounted)setState(()=>busy=false);}
- }
- @override
- Widget build(BuildContext context){
- final p=widget.profile;
- return Card(child:Column(children:[
- ListTile(title:const Text('Мои данные'),subtitle:Text([p.billing.phone,p.billing.company,p.billing.address1,p.shipping.address1].where((x)=>x.isNotEmpty).toSet().join(' · ')),trailing:IconButton(tooltip:'Обновить данные',onPressed:busy?null:sync,icon:const Icon(Icons.sync))),
- if(busy)const LinearProgressIndicator(),
- if(status!=null)Text(status!),
- TextButton.icon(icon:const Icon(Icons.open_in_new),label:const Text('Изменить данные на сайте'),onPressed:()async{
- external=true;
- try{
- if(!await launchUrl(Uri.parse('${AppConfig.siteUrl}/my-account/'),mode:LaunchMode.externalApplication))throw Exception();
- }on Exception{external=false;if(mounted)setState(()=>status='Не удалось открыть кабинет');}
- }),
- ]));
- }
+
+class _WooSyncState extends State<_WooSync> with WidgetsBindingObserver {
+  bool busy = false;
+  bool external = false;
+  String? status;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && external && mounted) {
+      external = false;
+      sync();
+    }
+  }
+
+  Future<void> sync() async {
+    if (busy) return;
+    final services = AppScope.of(context);
+    setState(() {
+      busy = true;
+      status = null;
+    });
+    try {
+      await services.synchronize();
+      if (mounted) setState(() => status = 'Данные обновлены');
+    } on Exception {
+      if (mounted)
+        setState(
+          () => status =
+              'Не удалось обновить все данные. Повторите синхронизацию.',
+        );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.profile;
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            title: const Text('Мои данные'),
+            subtitle: Text(
+              [
+                p.billing.phone,
+                p.billing.company,
+                p.billing.address1,
+                p.shipping.address1,
+              ].where((x) => x.isNotEmpty).toSet().join(' · '),
+            ),
+            trailing: IconButton(
+              tooltip: 'Обновить данные',
+              onPressed: busy ? null : sync,
+              icon: const Icon(Icons.sync),
+            ),
+          ),
+          if (busy) const LinearProgressIndicator(),
+          if (status != null) Text(status!),
+          TextButton.icon(
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Изменить данные на сайте'),
+            onPressed: () async {
+              external = true;
+              try {
+                if (!await launchUrl(
+                  Uri.parse('${AppConfig.siteUrl}/my-account/'),
+                  mode: LaunchMode.externalApplication,
+                ))
+                  throw Exception();
+              } on Exception {
+                external = false;
+                if (mounted)
+                  setState(() => status = 'Не удалось открыть кабинет');
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }

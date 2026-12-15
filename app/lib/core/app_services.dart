@@ -70,7 +70,10 @@ class AppServices {
       runtime: runtime,
       session: SessionController(AuthRepository(mobileApi, tokenStore)),
       home: HomeController(mobileApi),
-      catalog: CatalogController(CatalogRepository(mobileApi),history:ShopHistory(await SharedPreferences.getInstance())),
+      catalog: CatalogController(
+        CatalogRepository(mobileApi),
+        history: ShopHistory(await SharedPreferences.getInstance()),
+      ),
       discovery: DiscoveryController(mobileApi),
       favorites: FavoritesController(
         FavoritesRepository(accountRepository, preferences),
@@ -119,22 +122,34 @@ class AppServices {
     account: account,
   );
 
-  Future<void> synchronize()async{
- final previous=session.profile;
- if(previous==null)return;
- final current=await mobileApi.me();
- if(session.profile?.id!=previous.id||current.id!=previous.id)return;
- session.updateProfile(current);
- if(previous.customerType!=current.customerType)catalog.invalidate();
- await Future.wait([account.loadOrders(),favorites.load(authenticated:true),cart.load(),catalog.reload(refresh:true)]);
- if(account.error!=null||favorites.error!=null||cart.error!=null||catalog.error!=null)throw Exception('Не все данные удалось обновить');
- }
- Future<void> afterLogin() async {
- catalog.invalidate();
- catalog.history?.switchUser(session.profile?.id);
- account.clearOrders();
+  Future<void> synchronize() async {
+    final previous = session.profile;
+    if (previous == null) return;
+    final current = await mobileApi.me();
+    if (session.profile?.id != previous.id || current.id != previous.id) return;
+    session.updateProfile(current);
+    if (previous.customerType != current.customerType) catalog.invalidate();
     await Future.wait([
-      home.load(),catalog.reload(),
+      account.loadOrders(),
+      favorites.load(authenticated: true),
+      cart.load(),
+      catalog.reload(refresh: true),
+    ]);
+    if (account.error != null ||
+        favorites.error != null ||
+        cart.error != null ||
+        catalog.error != null)
+      throw Exception('Не все данные удалось обновить');
+  }
+
+  Future<void> afterLogin() async {
+    catalog.invalidate();
+    favorites.reset();
+    catalog.history?.switchUser(session.profile?.id);
+    account.clearOrders();
+    await Future.wait([
+      home.load(),
+      catalog.reload(),
       favorites.load(authenticated: true),
       cart.load(),
       account.loadOrders(),
@@ -142,12 +157,14 @@ class AppServices {
   }
 
   Future<void> afterLogout() async {
- catalog.invalidate();
- catalog.history?.switchUser(null);
- account.clearOrders();
+    catalog.invalidate();
+    favorites.reset();
+    catalog.history?.switchUser(null);
+    account.clearOrders();
     cart.clear();
     await Future.wait([
-      home.load(),catalog.reload(),
+      home.load(),
+      catalog.reload(),
       favorites.load(authenticated: false),
       cart.load(),
     ]);

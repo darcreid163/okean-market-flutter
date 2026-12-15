@@ -29,7 +29,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return cart.methods.firstOrNull?.id;
   }
 
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -98,7 +97,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               _field('state', 'Регион', required: false),
               _field('postcode', 'Индекс', required: false),
               const SizedBox(height: 8),
-const ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.local_shipping_outlined),title:Text('Доставка и самовывоз'),subtitle:Text('Условия и время согласует менеджер после оформления.')),
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.local_shipping_outlined),
+                title: Text('Доставка и самовывоз'),
+                subtitle: Text(
+                  'Условия и время согласует менеджер после оформления.',
+                ),
+              ),
               if (services.cart.cart.needsPayment)
                 if (selectedPayment == null)
                   const Text('Нет доступных способов оплаты. Свяжитесь с нами.')
@@ -192,6 +198,7 @@ const ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.local_shipping_
         paymentMethod: method,
         note: fields['note']!.text.trim(),
       );
+      if (services.session.authenticated) services.account.loadOrders();
       if (!mounted) return;
       await showDialog<void>(
         context: context,

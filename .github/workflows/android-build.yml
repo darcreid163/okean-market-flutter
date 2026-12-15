@@ -138,32 +138,3 @@ jobs:
           if-no-files-found: error
           retention-days: 90
           compression-level: 0
-
-
-  publish:
-    needs: [build-android-v072, storefront]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: okean-market-android-v0.7.2-release
-          path: artifacts
-      - name: Опубликовать APK в GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.7.2
-          name: Okean.market Android 0.7.2
-          prerelease: true
-          generate_release_notes: true
-          body: |
-            Тестовая сборка Okean.market Android 0.7.2.
-
-            APK предназначен для внутреннего тестирования. Подписан стандартным debug-сертификатом; перед публикацией в Google Play потребуется production keystore.
-          files: |
-            artifacts/okean-market-android-v0.7.2-release.apk
-            artifacts/okean-market-android-v0.7.2-release.sha256
-            artifacts/okean-market-android-v0.7.2-certificate.txt
-            artifacts/build-info.txt

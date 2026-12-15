@@ -13,25 +13,38 @@ class FavoritesController extends ChangeNotifier {
 
   List<Product> items = const [];
   bool loading = false;
+  int _revision = 0;
+
+  void reset() {
+    _revision++;
+    items = const [];
+    loading = false;
+    error = null;
+    notifyListeners();
+  }
   String? error;
 
   bool contains(int productId) => items.any((item) => item.id == productId);
 
   Future<void> load({required bool authenticated}) async {
+    final revision = ++_revision;
     loading = true;
     error = null;
     notifyListeners();
     try {
-      items = await _repository.load(authenticated: authenticated);
+      final next = await _repository.load(authenticated: authenticated);
+      if (revision == _revision) items = next;
     } on Exception catch (exception) {
-      error = exception.toString();
+      if (revision == _revision) error = exception.toString();
     } finally {
-      loading = false;
+      if (revision == _revision) loading = false;
       notifyListeners();
     }
   }
 
   Future<void> toggle(Product product, {required bool authenticated}) async {
+    if (loading) return;
+    final revision = ++_revision;
     final favorite = !contains(product.id);
     final previous = items;
     items = favorite
@@ -46,8 +59,9 @@ class FavoritesController extends ChangeNotifier {
         current: previous,
       );
     } on Exception catch (exception) {
+      if (revision != _revision) return;
       items = previous;
-      error = exception.toString();
+      if (revision == _revision) error = exception.toString();
       notifyListeners();
     }
   }

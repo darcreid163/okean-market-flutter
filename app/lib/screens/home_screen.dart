@@ -83,7 +83,7 @@ class HomeScreen extends StatelessWidget {
             onRefresh: () async {
               await Future.wait([
                 services.home.load(),
-                services.catalog.reload(refresh:true),
+                services.catalog.reload(refresh: true),
               ]);
             },
             child: CustomScrollView(
@@ -105,7 +105,11 @@ class HomeScreen extends StatelessWidget {
                     child: _CategoryStrip(
                       categories: services.catalog.categories,
                       onTap: (category) {
-                        services.catalog.reload(category: category.slug,brand:"",query:"");
+                        services.catalog.reload(
+                          category: category.slug,
+                          brand: "",
+                          query: "",
+                        );
                         onOpenTab(1);
                       },
                       onOpenAll: () => _openDiscover(0),
@@ -209,7 +213,7 @@ class HomeScreen extends StatelessWidget {
     final services = AppScope.of(context);
     switch (type) {
       case 'category':
-        await services.catalog.reload(category:value,brand:"",query:"");
+        await services.catalog.reload(category: value, brand: "", query: "");
         onOpenTab(1);
         return;
       case 'product':

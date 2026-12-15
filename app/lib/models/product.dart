@@ -94,7 +94,7 @@ class Product {
     return Product(
       id: readInt(json['id']),
       name: decodeHtmlEntities(readString(json['name'])),
-      packing:Packing.parse(readString(json['name']),json),
+      packing: Packing.parse(readString(json['name']), json),
       sku: readString(json['sku']),
       type: readString(json['type'], 'simple'),
       price: readDouble(json['price']),
@@ -126,7 +126,7 @@ class Product {
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
-    if(packing!=null)...{'weight':packing!.grams,'weight_unit':'g'},
+    if (packing != null) ...{'weight': packing!.grams, 'weight_unit': 'g'},
     'sku': sku,
     'type': type,
     'price': price,

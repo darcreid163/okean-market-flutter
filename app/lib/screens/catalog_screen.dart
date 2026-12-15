@@ -31,31 +31,49 @@ class _CatalogScreenState extends State<CatalogScreen> {
   ];
   final searchController = TextEditingController();
 
- void search(String value){
- final c=AppScope.of(context).catalog;
- searchController.text=value;
- c.history?.record('queries',value);
- c.reload(query:value);
- }
- Future<void> scan()async{
- final services=AppScope.of(context);
- final code=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>const ScanScreen()));
- if(!mounted||code==null)return;
- services.catalog.history?.record('queries',code);
- try{
- final id=await services.mobileApi.findCode(code);
- if(!mounted)return;
- if(id!=null){
- await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>ProductDetailScreen(productId:id)));
- return;
- }
- }on Exception{if(!mounted)return;}
- searchController.text=code;
- await services.catalog.reload(query:code,category:'',brand:'');
- if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Точного совпадения нет. Проверьте результаты поиска.')));
- }
- @override
- void dispose() {
+  void search(String value) {
+    final c = AppScope.of(context).catalog;
+    searchController.text = value;
+    c.history?.record('queries', value);
+    c.reload(query: value);
+  }
+
+  Future<void> scan() async {
+    final services = AppScope.of(context);
+    final code = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const ScanScreen()),
+    );
+    if (!mounted || code == null) return;
+    services.catalog.history?.record('queries', code);
+    try {
+      final id = await services.mobileApi.findCode(code);
+      if (!mounted) return;
+      if (id != null) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => ProductDetailScreen(productId: id),
+          ),
+        );
+        return;
+      }
+    } on Exception {
+      if (!mounted) return;
+    }
+    searchController.text = code;
+    services.catalog.resetFilters();
+    await services.catalog.reload(query: code, category: '', brand: '');
+    if (mounted)
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Точного совпадения нет. Проверьте результаты поиска.'),
+        ),
+      );
+  }
+
+  @override
+  void dispose() {
     searchController.dispose();
     super.dispose();
   }
@@ -75,7 +93,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 controller: searchController,
                 focusNode: widget.searchFocus,
                 onChanged: (_) => setState(() {}),
-                onSubmitted:search,onScan:scan,onRecent:()=>showRecent(context,search),
+                onSubmitted: search,
+                onScan: scan,
+                onRecent: () => showRecent(context, search),
                 onClear: () {
                   searchController.clear();
                   setState(() {});
@@ -117,8 +137,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
-ActionChip(label:Text(catalog.minPrice!=null||catalog.maxPrice!=null?'${catalog.minPrice??0} – ${catalog.maxPrice??"∞"} ₽':'Цена и бренд'),avatar:const Icon(Icons.tune,size:18),onPressed:()=>showFilters(context)),
-const SizedBox(width:8),
+                    ActionChip(
+                      label: Text(
+                        catalog.minPrice != null || catalog.maxPrice != null
+                            ? '${catalog.minPrice ?? 0} – ${catalog.maxPrice ?? "∞"} ₽'
+                            : 'Цена и бренд',
+                      ),
+                      avatar: const Icon(Icons.tune, size: 18),
+                      onPressed: () => showFilters(context),
+                    ),
+                    const SizedBox(width: 8),
                     PopupMenuButton<int>(
                       initialValue: catalog.sort,
                       onSelected: (value) => catalog.configure(order: value),
@@ -148,7 +176,10 @@ const SizedBox(width:8),
                     ),
                     if (catalog.filtered)
                       TextButton(
-                        onPressed: ()async{await catalog.configure(stock:false,sale:false,order:0);await catalog.range(null,null,'');},
+                        onPressed: () async {
+                          catalog.resetFilters();
+                          await catalog.range(null, null, '');
+                        },
                         child: const Text('Сбросить'),
                       ),
                   ],
@@ -211,7 +242,7 @@ const SizedBox(width:8),
 
     return RefreshIndicator(
       color: AppTheme.purple,
-      onRefresh: () => catalog.reload(refresh:true),
+      onRefresh: () => catalog.reload(refresh: true),
       child: GridView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -300,14 +331,18 @@ class _CatalogHeader extends StatelessWidget {
     required this.focusNode,
     required this.onChanged,
     required this.onSubmitted,
-    required this.onClear, required this.onScan,required this.onRecent,
+    required this.onClear,
+    required this.onScan,
+    required this.onRecent,
   });
 
   final TextEditingController controller;
   final FocusNode? focusNode;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
-  final VoidCallback onClear;final VoidCallback onScan;final VoidCallback onRecent;
+  final VoidCallback onClear;
+  final VoidCallback onScan;
+  final VoidCallback onRecent;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -322,7 +357,30 @@ class _CatalogHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-Row(children:[const Expanded(child:Text('Каталог',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w800))),IconButton(tooltip:'История',onPressed:onRecent,icon:const Icon(Icons.history,color:Colors.white)),IconButton(tooltip:'Сканировать',onPressed:onScan,icon:const Icon(Icons.qr_code_scanner,color:Colors.white))]),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Каталог',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'История',
+                  onPressed: onRecent,
+                  icon: const Icon(Icons.history, color: Colors.white),
+                ),
+                IconButton(
+                  tooltip: 'Сканировать',
+                  onPressed: onScan,
+                  icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+                ),
+              ],
+            ),
             const SizedBox(height: 10),
             TextField(
               controller: controller,

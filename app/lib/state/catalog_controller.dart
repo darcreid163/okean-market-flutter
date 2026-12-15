@@ -12,41 +12,70 @@ import '../models/product_category.dart';
 import '../repositories/catalog_repository.dart';
 
 class CatalogController extends ChangeNotifier {
-  CatalogController(this._repository,{this.history});
- final ShopHistory? history;
- double? minPrice;
- double? maxPrice;
- final _pages=<(String,String,String,int),(DateTime,PagedProducts)>{};
- int _generation=0;
- void invalidate(){
- _generation++;
- _requestId++;
- _pages.clear();
- products=[];
- pagination=const Pagination();
- onlyStock=false;saleOnly=false;sort=0;
- minPrice=null;maxPrice=null;
- selectedCategory='';selectedBrand='';search='';
- loading=false;loadingMore=false;
- notifyListeners();
- }
- Future<PagedProducts> _page(int number,{bool refresh=false})async{
- final key=(search,selectedCategory,selectedBrand,number);
- final cached=_pages[key];
- final now=DateTime.now();
- if(!refresh&&cached!=null&&now.difference(cached.$1)<const Duration(seconds:60))return cached.$2;
- final version=_generation;
- final data=await _repository.products(page:number,search:search,category:selectedCategory,brand:selectedBrand);
- if(version==_generation&&data.pagination.page==number){
- if(_pages.length>=20)_pages.remove(_pages.keys.first);
- _pages[key]=(now,data);
- }
- return data;
- }
- Future<void> range(double? low,double? high,String brand)async{
- minPrice=low;maxPrice=high;
- if(brand!=selectedBrand){await reload(brand:brand);}else{await configure();}
- }
+  CatalogController(this._repository, {this.history});
+  final ShopHistory? history;
+  double? minPrice;
+  double? maxPrice;
+  final _pages = <(String, String, String, int), (DateTime, PagedProducts)>{};
+  int _generation = 0;
+  void resetFilters() {
+    onlyStock = false;
+    saleOnly = false;
+    sort = 0;
+    minPrice = null;
+    maxPrice = null;
+  }
+
+  void invalidate() {
+    _generation++;
+    _requestId++;
+    _pages.clear();
+    products = [];
+    pagination = const Pagination();
+    onlyStock = false;
+    saleOnly = false;
+    sort = 0;
+    minPrice = null;
+    maxPrice = null;
+    selectedCategory = '';
+    selectedBrand = '';
+    search = '';
+    loading = false;
+    loadingMore = false;
+    notifyListeners();
+  }
+
+  Future<PagedProducts> _page(int number, {bool refresh = false}) async {
+    final key = (search, selectedCategory, selectedBrand, number);
+    final cached = _pages[key];
+    final now = DateTime.now();
+    if (!refresh &&
+        cached != null &&
+        now.difference(cached.$1) < const Duration(seconds: 60))
+      return cached.$2;
+    final version = _generation;
+    final data = await _repository.products(
+      page: number,
+      search: search,
+      category: selectedCategory,
+      brand: selectedBrand,
+    );
+    if (version == _generation && data.pagination.page == number) {
+      if (_pages.length >= 20) _pages.remove(_pages.keys.first);
+      _pages[key] = (now, data);
+    }
+    return data;
+  }
+
+  Future<void> range(double? low, double? high, String brand) async {
+    minPrice = low;
+    maxPrice = high;
+    if (brand != selectedBrand) {
+      await reload(brand: brand);
+    } else {
+      await configure();
+    }
+  }
 
   final CatalogRepository _repository;
 
@@ -66,10 +95,21 @@ class CatalogController extends ChangeNotifier {
   bool onlyStock = false;
   bool saleOnly = false;
   int sort = 0;
-  bool get filtered => onlyStock || saleOnly || sort != 0 || minPrice!=null||maxPrice!=null;
+  bool get filtered =>
+      onlyStock ||
+      saleOnly ||
+      sort != 0 ||
+      minPrice != null ||
+      maxPrice != null;
   List<Product> get visible {
     final out = products
-        .where((p) => (!onlyStock || p.inStock) && (!saleOnly || p.onSale)&&(minPrice==null||p.price>=minPrice!)&&(maxPrice==null||p.price<=maxPrice!))
+        .where(
+          (p) =>
+              (!onlyStock || p.inStock) &&
+              (!saleOnly || p.onSale) &&
+              (minPrice == null || p.price >= minPrice!) &&
+              (maxPrice == null || p.price <= maxPrice!),
+        )
         .toList();
     if (sort != 0)
       out.sort((a, b) {
@@ -128,16 +168,22 @@ class CatalogController extends ChangeNotifier {
     }
   }
 
-  Future<void> reload({String? query, String? category, String? brand,bool refresh=false}) async {
- if(refresh){_generation++;_pages.clear();}
+  Future<void> reload({
+    String? query,
+    String? category,
+    String? brand,
+    bool refresh = false,
+  }) async {
+    if (refresh) {
+      _generation++;
+      _pages.clear();
+    }
     if (query != null) search = query.trim();
     if (category != null) {
       selectedCategory = category;
-
     }
     if (brand != null) {
       selectedBrand = brand;
-
     }
     final requestId = ++_requestId;
     loading = true;
@@ -146,7 +192,7 @@ class CatalogController extends ChangeNotifier {
     loadMoreError = null;
     notifyListeners();
     try {
-final page=await _page(1,refresh:refresh);
+      final page = await _page(1, refresh: refresh);
       if (requestId != _requestId) return;
       products = page.items;
       pagination = page.pagination;
@@ -171,7 +217,7 @@ final page=await _page(1,refresh:refresh);
     loadMoreError = null;
     notifyListeners();
     try {
-final page=await _page(pagination.page+1);
+      final page = await _page(pagination.page + 1);
       if (requestId != _requestId) return;
       final existing = products.map((item) => item.id).toSet();
       products = [

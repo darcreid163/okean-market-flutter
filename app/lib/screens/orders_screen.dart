@@ -91,9 +91,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   onRefresh: controller.loadOrders,
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
-                    itemCount: controller.orders.length,
+                    itemCount: controller.orders.length + (controller.hasMore ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
+if(index==controller.orders.length)return OutlinedButton(onPressed:controller.loading?null:controller.more,child:Text(controller.error==null?'Показать ещё':'Повторить загрузку'));
                       final order = controller.orders[index];
                       return Card(
                         child: ListTile(

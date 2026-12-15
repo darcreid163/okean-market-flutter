@@ -163,17 +163,33 @@ class MobileApiService {
     );
   }
 
- Future<int?> findCode(String code)async{
- final response=await _client.request('GET',_uri('catalog/products',{'sku':code,'per_page':5}));
- final ids=readList(readMap(response.data)['items']).map(readMap).where((p)=>p['sku']==code||p['global_unique_id']==code).map((p)=>readInt(p['id'])).where((id)=>id>0).toSet();
- if(ids.length==1)return ids.single;
- if(!RegExp(r'^\d{8,14}$').hasMatch(code))return null;
- final uri=Uri.parse(AppConfig.storeApiBase).resolve('products').replace(queryParameters:{'search':code,'per_page':'10'});
- final store=await _client.request('GET',uri,includeAccessToken:false);
- final matches=readList(store.data).map(readMap).where((p)=>p['global_unique_id']==code||p['sku']==code).map((p)=>readInt(p['id'])).where((id)=>id>0).toSet();
- return matches.length==1?matches.single:null;
- }
- Future<Product> product(int id) async {
+  Future<int?> findCode(String code) async {
+    final response = await _client.request(
+      'GET',
+      _uri('catalog/products', {'sku': code, 'per_page': 5}),
+    );
+    final ids = readList(readMap(response.data)['items'])
+        .map(readMap)
+        .where((p) => p['sku'] == code || p['global_unique_id'] == code)
+        .map((p) => readInt(p['id']))
+        .where((id) => id > 0)
+        .toSet();
+    if (ids.length == 1) return ids.single;
+    if (!RegExp(r'^\d{8,14}$').hasMatch(code)) return null;
+    final uri = Uri.parse(AppConfig.storeApiBase)
+        .resolve('products')
+        .replace(queryParameters: {'search': code, 'per_page': '10'});
+    final store = await _client.request('GET', uri, includeAccessToken: false);
+    final matches = readList(store.data)
+        .map(readMap)
+        .where((p) => p['global_unique_id'] == code || p['sku'] == code)
+        .map((p) => readInt(p['id']))
+        .where((id) => id > 0)
+        .toSet();
+    return matches.length == 1 ? matches.single : null;
+  }
+
+  Future<Product> product(int id) async {
     final response = await _client.request('GET', _uri('catalog/products/$id'));
     return Product.fromJson(readMap(response.data));
   }
