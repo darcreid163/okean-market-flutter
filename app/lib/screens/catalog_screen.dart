@@ -12,7 +12,9 @@ import '../widgets/product_card.dart';
 import 'product_detail_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({super.key});
+  const CatalogScreen({this.searchFocus, super.key});
+
+  final FocusNode? searchFocus;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -40,6 +42,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             children: [
               _CatalogHeader(
                 controller: searchController,
+                focusNode: widget.searchFocus,
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (value) => catalog.reload(query: value),
                 onClear: () {
@@ -128,9 +131,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
       child: GridView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 230,
-          childAspectRatio: .62,
+          mainAxisExtent: ProductCard.height(context),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
         ),
@@ -141,6 +144,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           }
           final product = catalog.products[index];
           return ProductCard(
+          cart: services.cart,
             product: product,
             favorite: services.favorites.contains(product.id),
             onOpen: () => Navigator.push(
@@ -209,12 +213,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
 class _CatalogHeader extends StatelessWidget {
   const _CatalogHeader({
     required this.controller,
+    required this.focusNode,
     required this.onChanged,
     required this.onSubmitted,
     required this.onClear,
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
   final VoidCallback onClear;
@@ -223,53 +229,27 @@ class _CatalogHeader extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: const BoxDecoration(
       gradient: AppTheme.headerGradient,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
     ),
     child: SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Каталог',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        'Свежие продукты и товары для бизнеса',
-                        style: TextStyle(color: Colors.white70, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: const Icon(
-                    Icons.grid_view_rounded,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
+            const Text(
+              'Каталог',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             TextField(
               controller: controller,
+              focusNode: focusNode,
               textInputAction: TextInputAction.search,
               onChanged: onChanged,
               onSubmitted: onSubmitted,

@@ -30,9 +30,9 @@ class FavoritesScreen extends StatelessWidget {
                 )
               : GridView.builder(
                   padding: const EdgeInsets.all(12),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 260,
-                    childAspectRatio: .66,
+                    mainAxisExtent: ProductCard.height(context),
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                   ),
@@ -40,6 +40,7 @@ class FavoritesScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final product = controller.items[index];
                     return ProductCard(
+          cart: services.cart,
                       product: product,
                       favorite: true,
                       onOpen: () => Navigator.push(

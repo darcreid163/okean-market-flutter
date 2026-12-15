@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/money.dart';
 import '../models/product.dart';
+import '../state/cart_controller.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({
@@ -16,6 +17,7 @@ class ProductCard extends StatelessWidget {
     required this.onOpen,
     required this.onFavorite,
     required this.onAdd,
+    this.cart,
     super.key,
   });
 
@@ -24,6 +26,10 @@ class ProductCard extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onFavorite;
   final VoidCallback onAdd;
+  final CartController? cart;
+
+  static double height(BuildContext context) =>
+      232 + MediaQuery.textScalerOf(context).scale(14) * 5;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +37,7 @@ class ProductCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: AppTheme.stroke),
         boxShadow: AppTheme.cardShadow,
       ),
@@ -75,11 +81,11 @@ class ProductCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.orange,
+                            color: Color(0xFFB63F25),
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: const Text(
-                            'Выгодно',
+                            'Акция',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -101,7 +107,7 @@ class ProductCard extends StatelessWidget {
                           icon: Icon(
                             favorite ? Icons.favorite : Icons.favorite_border,
                             size: 19,
-                            color: favorite ? AppTheme.pink : AppTheme.muted,
+                            color: favorite ? AppTheme.red : AppTheme.muted,
                           ),
                         ),
                       ),
@@ -114,69 +120,90 @@ class ProductCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    SizedBox(
+                      width: double.infinity,
+                      height: 26,
+                      child: FittedBox(
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          formatMoney(
+                            product.price,
+                            symbol: product.currencySymbol,
+                            decimals: product.currencyDecimals,
+                          ),
+                          style: const TextStyle(
+                            color: AppTheme.oceanDeep,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: MediaQuery.textScalerOf(context).scale(14) * 2.5,
+                      child: Text(
                       product.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                        height: 1.16,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        height: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      product.inStock ? 'В наличии' : 'Нет в наличии',
-                      style: TextStyle(
-                        color: product.inStock
-                            ? AppTheme.green
-                            : const Color(0xFFDC2626),
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                      ),
                     ),
-                    const SizedBox(height: 7),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            formatMoney(
-                              product.price,
-                              symbol: product.currencySymbol,
-                              decimals: product.currencyDecimals,
+                    const SizedBox(height: 10),
+                    ListenableBuilder(
+                      listenable: Listenable.merge([cart]),
+                      builder: (context, _) {
+                        final line = cart?.cart.items
+                            .where((item) => item.id == product.id)
+                            .firstOrNull;
+                        final label = !product.inStock
+                            ? 'Нет в наличии'
+                            : !canBuy
+                            ? 'Подробнее'
+                            : line == null
+                            ? 'В корзину'
+                            : 'В корзине: ${line.quantity}';
+                        return SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              backgroundColor: line == null
+                                  ? AppTheme.ocean
+                                  : AppTheme.oceanLight,
+                              foregroundColor: line == null
+                                  ? Colors.white
+                                  : AppTheme.oceanDeep,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppTheme.purpleDeep,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        Material(
-                          color: canBuy
-                              ? AppTheme.purple
-                              : AppTheme.purpleLight,
-                          borderRadius: BorderRadius.circular(13),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(13),
-                            onTap: canBuy ? onAdd : null,
-                            child: SizedBox(
-                              width: 36,
-                              height: 36,
-                              child: Icon(
-                                Icons.add_shopping_cart_rounded,
-                                size: 18,
-                                color: canBuy
-                                    ? Colors.white
-                                    : AppTheme.purpleAccent,
+                            onPressed: !product.inStock
+                                ? null
+                                : !canBuy
+                                ? onOpen
+                                : cart?.busy == true || line?.canIncrease == false
+                                ? null
+                                : onAdd,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(label),
+                                  if (canBuy && line?.canIncrease != false) ...[
+                                    const SizedBox(width: 6),
+                                    const Icon(Icons.add_rounded, size: 20),
+                                  ],
+                                ],
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ],
                 ),
