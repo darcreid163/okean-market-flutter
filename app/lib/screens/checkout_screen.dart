@@ -29,7 +29,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return cart.methods.firstOrNull?.id;
   }
 
-  bool calculating = false;
 
   @override
   void didChangeDependencies() {
@@ -99,42 +98,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               _field('state', 'Регион', required: false),
               _field('postcode', 'Индекс', required: false),
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: calculating || services.cart.busy
-                    ? null
-                    : _calculateDelivery,
-                icon: const Icon(Icons.local_shipping_outlined),
-                label: const Text('Рассчитать доставку'),
-              ),
-              if (services.cart.cart.shippingRates.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                const Text(
-                  'Способ доставки',
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
-                ...services.cart.cart.shippingRates.map(
-                  (rate) => RadioListTile<String>(
-                    value: rate.rateId,
-                    groupValue: services.cart.cart.shippingRates
-                        .where((item) => item.selected)
-                        .map((item) => item.rateId)
-                        .firstOrNull,
-                    title: Text(rate.name),
-                    subtitle: Text(
-                      formatMoney(
-                        rate.price,
-                        symbol: services.cart.cart.currencySymbol,
-                        decimals: services.cart.cart.currencyDecimals,
-                      ),
-                    ),
-                    onChanged: (value) async {
-                      if (value == null || services.cart.busy) return;
-                      await services.cart.selectShipping(value);
-                    },
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
+const ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.local_shipping_outlined),title:Text('Доставка и самовывоз'),subtitle:Text('Условия и время согласует менеджер после оформления.')),
               if (services.cart.cart.needsPayment)
                 if (selectedPayment == null)
                   const Text('Нет доступных способов оплаты. Свяжитесь с нами.')
@@ -170,7 +134,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               FilledButton(
                 onPressed:
                     services.cart.busy ||
-                        calculating ||
                         services.cart.cart.isEmpty ||
                         selectedPayment == null
                     ? null
@@ -217,22 +180,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     ),
   );
 
-  Future<void> _calculateDelivery() async {
-    if (!(formKey.currentState?.validate() ?? false)) return;
-    setState(() => calculating = true);
-    try {
-      await AppScope.of(context).cart.updateCustomer(address, address);
-    } finally {
-      if (mounted) setState(() => calculating = false);
-    }
-  }
-
   Future<void> _placeOrder() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
     final services = AppScope.of(context);
     try {
       final method = selectedPayment;
-      if (services.cart.busy || calculating || method == null) return;
+      if (services.cart.busy || method == null) return;
       final result = await services.cart.checkout(
         billing: address,
         shipping: address,

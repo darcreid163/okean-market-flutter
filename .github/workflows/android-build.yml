@@ -42,20 +42,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Prepare offline APK signature verification tools
-        run: |
-          set -eu
-          tool="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner.jar | sort -V | tail -1)"
-          mkdir -p "$RUNNER_TEMP/verify"
-          cp "$tool" "$RUNNER_TEMP/verify/apksigner.jar"
-          cp "$(dirname "$tool")/../NOTICE.txt" "$RUNNER_TEMP/verify/NOTICE.txt"
-          sha256sum "$tool"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: offline-verifier
-          path: ${{ runner.temp }}/verify
-          retention-days: 1
-
       - name: Установить Flutter 3.50.0
         uses: subosito/flutter-action@v2
         with:

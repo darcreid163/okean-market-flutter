@@ -116,7 +116,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             image: item.image ?? '',
             icon: Icons.category_outlined,
             onTap: () async {
-              await services.catalog.reload(category: item.slug);
+              await services.catalog.reload(category: item.slug,brand:'',query:'');
               widget.onOpenCatalog();
             },
           );
@@ -163,7 +163,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             image: item.image,
             icon: Icons.sell_outlined,
             onTap: () async {
-              await services.catalog.reload(brand: item.slug);
+              await services.catalog.reload(brand: item.slug,category:'',query:'');
               widget.onOpenCatalog();
             },
           );

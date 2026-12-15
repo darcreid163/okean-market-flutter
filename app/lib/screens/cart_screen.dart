@@ -11,7 +11,6 @@ import '../core/utils/money.dart';
 import '../models/cart.dart';
 import '../state/cart_controller.dart';
 import 'checkout_screen.dart';
-import '../widgets/delivery_progress.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -73,11 +72,10 @@ class CartScreen extends StatelessWidget {
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-      itemCount: cart.items.length + 1,
+      itemCount: cart.items.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        if (index == 0) return DeliveryProgress(cart);
-        final item = cart.items[index - 1];
+        final item = cart.items[index];
         return _CartLine(
           item: item,
           cart: cart,

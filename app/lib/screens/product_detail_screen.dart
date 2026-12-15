@@ -11,6 +11,7 @@ import '../core/utils/money.dart';
 import '../models/product.dart';
 import '../widgets/async_state.dart';
 import '../widgets/buy_control.dart';
+import '../widgets/pack_picker.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   const ProductDetailScreen({required this.productId, super.key});
@@ -27,7 +28,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    future ??= AppScope.of(context).catalog.details(widget.productId);
+ final services=AppScope.of(context);
+ final owner=services.session.profile?.id;
+ future ??=services.catalog.details(widget.productId).then((product){
+ if(mounted&&owner==services.session.profile?.id)services.catalog.history?.record('views','${product.id}|${product.name}');
+ return product;
+ });
   }
 
   void _retry() {
@@ -184,6 +190,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           SelectableText('Артикул: ${product.sku}'),
                       ],
                     ),
+if(product.packing!=null)Padding(padding:const EdgeInsets.only(top:12),child:PackPicker(product)),
                     if (product.shortDescription.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),

@@ -5,6 +5,7 @@
 import '../core/config/app_config.dart';
 import '../core/utils/html_text.dart';
 import '../core/utils/json_read.dart';
+import 'packing.dart';
 
 class ProductImage {
   const ProductImage({required this.src, this.thumbnail = '', this.alt = ''});
@@ -33,6 +34,7 @@ class Product {
     required this.price,
     required this.currencySymbol,
     this.currencyDecimals = AppConfig.defaultCurrencyDecimals,
+    this.packing,
     this.sku = '',
     this.type = 'simple',
     this.regularPrice,
@@ -50,6 +52,7 @@ class Product {
 
   final int id;
   final String name;
+  final Packing? packing;
   final String sku;
   final String type;
   final double price;
@@ -91,6 +94,7 @@ class Product {
     return Product(
       id: readInt(json['id']),
       name: decodeHtmlEntities(readString(json['name'])),
+      packing:Packing.parse(readString(json['name']),json),
       sku: readString(json['sku']),
       type: readString(json['type'], 'simple'),
       price: readDouble(json['price']),
@@ -122,6 +126,7 @@ class Product {
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
+    if(packing!=null)...{'weight':packing!.grams,'weight_unit':'g'},
     'sku': sku,
     'type': type,
     'price': price,

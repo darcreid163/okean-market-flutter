@@ -9,7 +9,6 @@ import '../models/app_runtime.dart';
 import '../models/assistant_data.dart';
 import '../models/blog_post.dart';
 import '../models/brand.dart';
-import '../models/delivery_quote.dart';
 import '../models/home_content.dart';
 import '../models/manager_contact.dart';
 import '../models/order.dart';
@@ -164,7 +163,17 @@ class MobileApiService {
     );
   }
 
-  Future<Product> product(int id) async {
+ Future<int?> findCode(String code)async{
+ final response=await _client.request('GET',_uri('catalog/products',{'sku':code,'per_page':5}));
+ final ids=readList(readMap(response.data)['items']).map(readMap).where((p)=>p['sku']==code||p['global_unique_id']==code).map((p)=>readInt(p['id'])).where((id)=>id>0).toSet();
+ if(ids.length==1)return ids.single;
+ if(!RegExp(r'^\d{8,14}$').hasMatch(code))return null;
+ final uri=Uri.parse(AppConfig.storeApiBase).resolve('products').replace(queryParameters:{'search':code,'per_page':'10'});
+ final store=await _client.request('GET',uri,includeAccessToken:false);
+ final matches=readList(store.data).map(readMap).where((p)=>p['global_unique_id']==code||p['sku']==code).map((p)=>readInt(p['id'])).where((id)=>id>0).toSet();
+ return matches.length==1?matches.single:null;
+ }
+ Future<Product> product(int id) async {
     final response = await _client.request('GET', _uri('catalog/products/$id'));
     return Product.fromJson(readMap(response.data));
   }
@@ -307,14 +316,6 @@ class MobileApiService {
 
   Future<void> removeFavorite(int productId) async {
     await _client.request('DELETE', _uri('account/favorites/$productId'));
-  }
-
-  Future<DeliveryQuote> delivery(String city, double subtotal) async {
-    final response = await _client.request(
-      'GET',
-      _uri('delivery/lookup', {'city': city, 'subtotal': subtotal}),
-    );
-    return DeliveryQuote.fromJson(readMap(response.data));
   }
 
   Future<List<ManagerContact>> managers() async {

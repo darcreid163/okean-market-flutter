@@ -12,25 +12,26 @@ class AccountController extends ChangeNotifier {
   final AccountRepository _repository;
 
   List<OrderData> orders = const [];
-  bool loading = false;
+  bool loading = false;int _ticket=0;
   String? error;
 
   Future<void> loadOrders() async {
-    loading = true;
+    final ticket=++_ticket; loading = true;
     error = null;
     notifyListeners();
     try {
-      orders = (await _repository.orders()).items;
+ final result=await _repository.orders();
+ if(ticket==_ticket)orders=result.items;
     } on Exception catch (exception) {
-      error = exception.toString();
+      if(ticket==_ticket)error = exception.toString();
     } finally {
-      loading = false;
+      if(ticket==_ticket)loading = false;
       notifyListeners();
     }
   }
 
   void clearOrders() {
-    orders = const [];
+    _ticket++;loading=false;orders = const [];
     error = null;
     notifyListeners();
   }
