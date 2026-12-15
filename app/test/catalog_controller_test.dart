@@ -121,4 +121,16 @@ void main() {
     expect(controller.products.single.id, 99);
     expect(controller.loading, isFalse);
   });
+
+ test('sorting spans pages and combines with stock filters',()async{
+ final catalog=controllerWith(MockClient((request)async{
+ final n=int.parse(request.url.queryParameters['page']!);
+ return jsonResponse(page(n==1?[product(1)]:[{...product(2),'price':'12'},{...product(3),'price':'5','in_stock':false}],number:n,totalPages:2));
+ }));
+ await catalog.reload();
+ await catalog.configure(stock:true,order:1);
+ expect(catalog.visible.map((p)=>p.id),[2,1]);
+ await catalog.configure(stock:false,order:2);
+ expect(catalog.visible.map((p)=>p.id),[1,2,3]);
+ });
 }

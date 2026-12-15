@@ -11,6 +11,7 @@ import '../core/utils/money.dart';
 import '../models/order.dart';
 import '../widgets/async_state.dart';
 import 'product_detail_screen.dart';
+import 'cart_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({required this.orderId, super.key});
@@ -22,6 +23,31 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<OrderData>? future;
+ bool repeating=false;
+ Future<void> repeat(OrderData order)async{
+ if(repeating)return;
+ final services=AppScope.of(context);
+ final user=services.session.profile?.id;
+ if(user==null)return;
+ final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Повторить заказ?'),content:const Text('Добавим позиции по текущим ценам к товарам в корзине. Заказ можно проверить перед оформлением.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Добавить'))]));
+ if(confirmed!=true||!mounted||repeating)return;
+ setState(()=>repeating=true);
+ final skipped=<String>[];
+ int added=0;
+ try{
+ for(final item in order.items){
+ if(!mounted||user!=services.session.profile?.id)return;
+ final id=item.variationId>0?item.variationId:item.productId;
+ if(id<=0||item.quantity<=0||!await services.cart.add(id,quantity:item.quantity)){
+ skipped.add(item.name);
+ }else{added++;}
+ }
+ if(!mounted||user!=services.session.profile?.id)return;
+ final open=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text('Добавлено позиций: $added'),scrollable:true,content:Text(skipped.isEmpty?'Проверьте цены и количество в корзине.':'Не удалось добавить: ${skipped.join(", ")}. Проверьте корзину перед повтором.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Закрыть')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('В корзину'))]));
+ if(open==true&&mounted)await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(),body:const CartScreen())));
+ }finally{if(mounted)setState(()=>repeating=false);}
+ }
+
 
   @override
   void didChangeDependencies() {
@@ -55,6 +81,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+if(order.items.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:FilledButton.icon(onPressed:repeating?null:()=>repeat(order),icon:const Icon(Icons.replay),label:Text(repeating?'Добавляем…':'Повторить заказ'))),
             Container(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
               decoration: BoxDecoration(

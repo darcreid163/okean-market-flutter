@@ -26,6 +26,33 @@ class CatalogController extends ChangeNotifier {
   String? loadMoreError;
   String? categoriesError;
 
+
+ bool onlyStock=false;
+ bool saleOnly=false;
+ int sort=0;
+ bool get filtered=>onlyStock||saleOnly||sort!=0;
+ List<Product> get visible{
+ final out=products.where((p)=>(!onlyStock||p.inStock)&&(!saleOnly||p.onSale)).toList();
+ if(sort!=0)out.sort((a,b){
+ final result=switch(sort){1=>a.price.compareTo(b.price),2=>b.price.compareTo(a.price),_=>a.name.toLowerCase().compareTo(b.name.toLowerCase())};
+ return result!=0?result:a.id.compareTo(b.id);
+ });
+ return out;
+ }
+ Future<void> configure({bool? stock,bool? sale,int? order})async{
+ onlyStock=stock??onlyStock;
+ saleOnly=sale??saleOnly;
+ sort=order??sort;
+ notifyListeners();
+ if(!loading&&!loadingMore)await _complete(_requestId);
+ }
+ Future<void> _complete(int ticket)async{
+ while(ticket==_requestId&&filtered&&!loading&&!loadingMore&&pagination.page<pagination.totalPages){
+ final previous=pagination.page;
+ await loadMore();
+ if(loadMoreError!=null||previous>=pagination.page)break;
+ }
+ }
   /// Increments on every reload. Responses belonging to an older query are
   /// discarded so a slow request cannot overwrite newer search results.
   int _requestId = 0;
@@ -85,6 +112,7 @@ class CatalogController extends ChangeNotifier {
         notifyListeners();
       }
     }
+    if(error==null)await _complete(requestId);
   }
 
   Future<void> loadMore() async {

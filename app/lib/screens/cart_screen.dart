@@ -11,6 +11,7 @@ import '../core/utils/money.dart';
 import '../models/cart.dart';
 import '../state/cart_controller.dart';
 import 'checkout_screen.dart';
+import '../widgets/delivery_progress.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -19,7 +20,7 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     return ListenableBuilder(
-      listenable: services.cart,
+      listenable: Listenable.merge([services.cart,services.session]),
       builder: (context, _) {
         final controller = services.cart;
         final cart = controller.cart;
@@ -72,10 +73,10 @@ class CartScreen extends StatelessWidget {
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-      itemCount: cart.items.length,
+      itemCount: cart.items.length+1,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final item = cart.items[index];
+        if(index==0)return DeliveryProgress(cart);final item = cart.items[index-1];
         return _CartLine(
           item: item,
           cart: cart,

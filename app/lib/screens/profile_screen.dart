@@ -9,6 +9,8 @@ import '../core/theme/app_theme.dart';
 import '../models/user_profile.dart';
 import '../widgets/brand_logo.dart';
 import 'favorites_screen.dart';
+import 'contacts_screen.dart';
+import 'delivery_lookup_screen.dart';
 import 'login_screen.dart';
 import 'orders_screen.dart';
 import 'register_screen.dart';
@@ -84,7 +86,7 @@ class _ProfileHero extends StatelessWidget {
     final displayName = profile?.displayName.isNotEmpty == true
         ? profile!.displayName
         : 'Гость';
-    final initial = displayName.isEmpty ? 'О' : displayName[0].toUpperCase();
+    final initial = displayName.isEmpty ? 'О' : displayName.characters.first.toUpperCase();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
@@ -98,7 +100,7 @@ class _ProfileHero extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Профиль',
+              'Личный кабинет',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 26,
@@ -236,17 +238,7 @@ class _GuestBody extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 14),
-      const _InfoTile(
-        icon: Icons.local_shipping_outlined,
-        title: 'Доставка и самовывоз',
-        subtitle: 'Проверяйте маршруты и стоимость доставки.',
-      ),
-      const SizedBox(height: 10),
-      const _InfoTile(
-        icon: Icons.support_agent_rounded,
-        title: 'Менеджеры',
-        subtitle: 'Помогут с ассортиментом и оптовыми условиями.',
-      ),
+const _Shortcuts(),
     ],
   );
 }
@@ -270,6 +262,10 @@ class _SignedInBody extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
+if(profile.shipping.city.isNotEmpty||profile.billing.city.isNotEmpty)Card(child:ListTile(leading:const Icon(Icons.location_on_outlined),title:const Text('Город доставки'),subtitle:Text(profile.shipping.city.isNotEmpty?profile.shipping.city:profile.billing.city),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const DeliveryLookupScreen())))),
+const _Shortcuts(),
+const SizedBox(height:12),
+
       Card(
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(
@@ -339,43 +335,11 @@ class _SignedInBody extends StatelessWidget {
   );
 }
 
-class _InfoTile extends StatelessWidget {
-  const _InfoTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppTheme.stroke),
-    ),
-    child: Row(
-      children: [
-        Icon(icon, color: AppTheme.purple),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: const TextStyle(color: AppTheme.muted, fontSize: 12.5),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+class _Shortcuts extends StatelessWidget{
+ const _Shortcuts();
+ @override
+ Widget build(BuildContext context)=>Row(children:[
+ for(final link in [(Icons.local_shipping_outlined,'Доставка',const DeliveryLookupScreen()),(Icons.support_agent,'Менеджеры',const ContactsScreen())])Expanded(child:Card(margin:const EdgeInsets.all(4),clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>link.$3)),child:Padding(padding:const EdgeInsets.symmetric(vertical:16),child:Column(children:[Icon(link.$1,color:AppTheme.ocean),const SizedBox(height:6),Text(link.$2,textAlign:TextAlign.center)]))))),
+]);
 }

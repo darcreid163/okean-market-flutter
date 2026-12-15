@@ -21,6 +21,7 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
+  static const sorts=['По умолчанию','Сначала дешевле','Сначала дороже','По названию'];
   final searchController = TextEditingController();
 
   @override
@@ -80,6 +81,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ],
                 ),
               ),
+SizedBox(height:48,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),children:[
+PopupMenuButton<int>(initialValue:catalog.sort,onSelected:(value)=>catalog.configure(order:value),itemBuilder:(_)=>[for(final entry in sorts.asMap().entries)PopupMenuItem(value:entry.key,child:Text(entry.value))],child:Chip(avatar:const Icon(Icons.sort,size:18),label:Text(sorts[catalog.sort]))),
+const SizedBox(width:8),
+FilterChip(label:const Text('В наличии'),selected:catalog.onlyStock,onSelected:(v)=>catalog.configure(stock:v)),
+const SizedBox(width:8),
+FilterChip(label:const Text('Акции'),selected:catalog.saleOnly,onSelected:(v)=>catalog.configure(sale:v)),
+if(catalog.filtered)TextButton(onPressed:()=>catalog.configure(stock:false,sale:false,order:0),child:const Text('Сбросить')),
+])),
+if(catalog.filtered&&catalog.loadingMore)LinearProgressIndicator(value:catalog.pagination.page/catalog.pagination.totalPages),
               if (catalog.selectedBrand.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
@@ -118,7 +128,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
         onRetry: () => catalog.reload(),
       );
     }
-    if (catalog.products.isEmpty) {
+final visible=catalog.visible;
+if(visible.isEmpty&&catalog.loadingMore)return const Center(child:CircularProgressIndicator());
+if(visible.isEmpty&&catalog.loadMoreError!=null)return _buildFooter(context,services);
+    if (visible.isEmpty) {
       return const EmptyState(
         title: 'Товары не найдены',
         subtitle: 'Измените запрос или выберите другую категорию.',
@@ -137,12 +150,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
         ),
-        itemCount: catalog.products.length + 1,
+        itemCount: visible.length + 1,
         itemBuilder: (context, index) {
-          if (index == catalog.products.length) {
+          if (index == visible.length) {
             return _buildFooter(context, services);
           }
-          final product = catalog.products[index];
+          final product = visible[index];
           return ProductCard(
             cart: services.cart,
             product: product,

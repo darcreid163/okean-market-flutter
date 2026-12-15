@@ -10,6 +10,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/money.dart';
 import '../models/product.dart';
 import '../widgets/async_state.dart';
+import '../widgets/buy_control.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   const ProductDetailScreen({required this.productId, super.key});
@@ -21,6 +22,7 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<Product>? future;
+ int photo=0;
 
   @override
   void didChangeDependencies() {
@@ -39,10 +41,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final services = AppScope.of(context);
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(
-        title: const Text('Карточка товара'),
-        backgroundColor: AppTheme.purple,
-      ),
+appBar: AppBar(title:const Text('Океан.Маркет'),actions:[ListenableBuilder(listenable:services.favorites,builder:(context,_)=>IconButton(tooltip:'Избранное',onPressed:()async{try{final p=await future!;if(context.mounted)await services.favorites.toggle(p,authenticated:services.session.authenticated);}on Exception{if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text("Не удалось обновить избранное")));}},icon:Icon(services.favorites.contains(widget.productId)?Icons.favorite:Icons.favorite_border))) ]),
       body: FutureBuilder<Product>(
         future: future,
         builder: (context, snapshot) {
@@ -56,251 +55,31 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             );
           }
           final product = snapshot.data!;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
-            children: [
-              AspectRatio(
-                aspectRatio: 1.15,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppTheme.stroke),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  padding: const EdgeInsets.all(18),
-                  child: product.images.isEmpty
-                      ? const Icon(
-                          Icons.set_meal_outlined,
-                          size: 80,
-                          color: AppTheme.purpleAccent,
-                        )
-                      : CachedNetworkImage(
-                          imageUrl: product.images.first.src,
-                          fit: BoxFit.contain,
-                          errorWidget: (_, _, _) => const Icon(
-                            Icons.broken_image_outlined,
-                            size: 64,
-                            color: AppTheme.purpleAccent,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (product.brands.isNotEmpty || product.categories.isNotEmpty)
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: [
-                    ...product.brands
-                        .take(2)
-                        .map((item) => _Tag(label: item, highlighted: true)),
-                    ...product.categories
-                        .take(3)
-                        .map((item) => _Tag(label: item)),
-                  ],
-                ),
-              const SizedBox(height: 12),
-              Text(
-                product.name,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  height: 1.15,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              if (product.sku.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Артикул: ${product.sku}',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatMoney(
-                      product.price,
-                      symbol: product.currencySymbol,
-                      decimals: product.currencyDecimals,
-                    ),
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      color: AppTheme.purpleDeep,
-                    ),
-                  ),
-                  if (product.regularPrice != null &&
-                      product.regularPrice! > product.price) ...[
-                    const SizedBox(width: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        formatMoney(
-                          product.regularPrice!,
-                          symbol: product.currencySymbol,
-                          decimals: product.currencyDecimals,
-                        ),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.muted,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    product.inStock
-                        ? Icons.check_circle_rounded
-                        : Icons.cancel_rounded,
-                    size: 17,
-                    color: product.inStock
-                        ? AppTheme.green
-                        : const Color(0xFFDC2626),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    product.inStock ? 'В наличии' : 'Нет в наличии',
-                    style: TextStyle(
-                      color: product.inStock
-                          ? AppTheme.green
-                          : const Color(0xFFDC2626),
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              if (product.shortDescription.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.stroke),
-                  ),
-                  child: Text(
-                    product.shortDescription,
-                    style: const TextStyle(fontSize: 15, height: 1.5),
-                  ),
-                ),
-              ],
-              if (product.description.isNotEmpty &&
-                  product.description != product.shortDescription) ...[
-                const SizedBox(height: 20),
-                const Text(
-                  'Описание',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 8),
-                Text(product.description, style: const TextStyle(height: 1.58)),
-              ],
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: FutureBuilder<Product>(
-        future: future,
-        builder: (context, snapshot) {
-          final product = snapshot.data;
-          if (snapshot.connectionState != ConnectionState.done ||
-              product == null) {
-            return const SizedBox.shrink();
-          }
-          final canBuy = product.purchasable && product.inStock;
-          return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: AppTheme.stroke)),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x1407516D),
-                  blurRadius: 20,
-                  offset: Offset(0, -6),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                child: Row(
-                  children: [
-                    ListenableBuilder(
-                      listenable: services.favorites,
-                      builder: (context, _) => Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppTheme.purpleSoft,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: IconButton(
-                          tooltip: 'Избранное',
-                          onPressed: () => services.favorites.toggle(
-                            product,
-                            authenticated: services.session.authenticated,
-                          ),
-                          icon: Icon(
-                            services.favorites.contains(product.id)
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: services.favorites.contains(product.id)
-                                ? AppTheme.pink
-                                : AppTheme.purple,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ListenableBuilder(
-                        listenable: services.cart,
-                        builder: (context, _) => FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 52),
-                            shape: const StadiumBorder(),
-                          ),
-                          onPressed: !canBuy || services.cart.mutating
-                              ? null
-                              : () async {
-                                  final ok = await services.cart.add(
-                                    product.id,
-                                  );
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        ok
-                                            ? 'Товар добавлен в корзину'
-                                            : services.cart.error ??
-                                                  'Не удалось добавить товар',
-                                      ),
-                                    ),
-                                  );
-                                },
-                          icon: const Icon(Icons.add_shopping_cart_rounded),
-                          label: const Text('Добавить в корзину'),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+final images=product.images;
+String price(num value)=>formatMoney(value,symbol:product.currencySymbol,decimals:product.currencyDecimals);
+return Column(children:[Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
+Card(clipBehavior:Clip.antiAlias,child:AspectRatio(aspectRatio:1.13,child:Stack(fit:StackFit.expand,children:[
+if(images.isEmpty)const Icon(Icons.restaurant_outlined,size:72,color:AppTheme.ocean) else PageView.builder(itemCount:images.length,onPageChanged:(value)=>setState(()=>photo=value),itemBuilder:(context,index)=>InteractiveViewer(maxScale:4,child:CachedNetworkImage(imageUrl:images[index].src,fit:BoxFit.contain,errorWidget:(_,_,_)=>const Icon(Icons.broken_image_outlined)))),
+if(images.length>1)Positioned(right:12,bottom:12,child:_Tag(label:'${photo+1} / ${images.length}')),
+if(product.onSale)const Positioned(top:12,left:12,child:_Tag(label:'Акция',highlighted:true)),
+]))),
+const SizedBox(height:16),
+Wrap(spacing:6,runSpacing:6,children:[for(final brand in product.brands)_Tag(label:brand,highlighted:true),for(final category in product.categories.take(2))_Tag(label:category)]),
+const SizedBox(height:10),
+Text(product.name,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:23,height:1.15)),
+const SizedBox(height:8),
+Wrap(spacing:14,children:[Text(product.inStock?'В наличии':'Нет в наличии',style:TextStyle(color:product.inStock?AppTheme.green:AppTheme.red,fontWeight:FontWeight.bold)),if(product.sku.isNotEmpty)SelectableText('Артикул: ${product.sku}')]),
+if(product.shortDescription.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:16),child:Text(product.shortDescription,style:const TextStyle(height:1.5))),
+if(product.description.isNotEmpty&&product.description!=product.shortDescription)Card(child:ExpansionTile(initiallyExpanded:true,title:const Text('Описание товара'),childrenPadding:const EdgeInsets.all(16),children:[Text(product.description,style:const TextStyle(height:1.5))])),
+])),
+Material(color:Colors.white,elevation:6,child:SafeArea(top:false,child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[Expanded(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+if((product.regularPrice??0)>product.price)Text(price(product.regularPrice!),style:const TextStyle(decoration:TextDecoration.lineThrough,color:AppTheme.muted)),
+FittedBox(child:Text(price(product.price),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900))),
+])),const SizedBox(width:12),Expanded(child:BuyControl(product:product,cart:services.cart,onOpen:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Уточните условия покупки у менеджера'))),onAdd:()async{
+final ok=await services.cart.add(product.id);if(!ok&&context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(services.cart.error??'Не удалось добавить товар')));
+})),]))))]);
+},),);
+}
 }
 
 class _Tag extends StatelessWidget {

@@ -9,6 +9,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/money.dart';
 import '../models/product.dart';
 import '../state/cart_controller.dart';
+import 'buy_control.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({
@@ -33,7 +34,7 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canBuy = product.inStock && product.purchasable;
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -155,66 +156,7 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    ListenableBuilder(
-                      listenable: Listenable.merge([cart]),
-                      builder: (context, _) {
-                        final line = cart?.cart.items
-                            .where((item) => item.id == product.id)
-                            .firstOrNull;
-                        final label = !product.inStock
-                            ? 'Нет в наличии'
-                            : !canBuy
-                            ? 'Подробнее'
-                            : line == null
-                            ? 'В корзину'
-                            : 'В корзине: ${line.quantity}';
-                        return SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              backgroundColor: line == null
-                                  ? AppTheme.ocean
-                                  : AppTheme.oceanLight,
-                              foregroundColor: line == null
-                                  ? Colors.white
-                                  : AppTheme.oceanDeep,
-                            ),
-                            onPressed: !product.inStock
-                                ? null
-                                : !canBuy
-                                ? onOpen
-                                : cart?.busy == true ||
-                                      line?.canIncrease == false
-                                ? null
-                                : onAdd,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(label),
-                                  if (canBuy && line?.canIncrease != false) ...[
-                                    const SizedBox(width: 6),
-                                    const Icon(Icons.add_rounded, size: 20),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+BuyControl(product:product,cart:cart,onOpen:onOpen,onAdd:onAdd),
+],),),],),),),);
+}
 }
