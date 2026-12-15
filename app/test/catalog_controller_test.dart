@@ -153,10 +153,14 @@ void main() {
       MockClient((request) async {
         calls++;
         return jsonResponse(
-          page([
-            product(1),
-            {...product(2), 'price': '50'},
-          ], number: 1, totalPages: 1),
+          page(
+            [
+              product(1),
+              {...product(2), 'price': '50'},
+            ],
+            number: 1,
+            totalPages: 1,
+          ),
         );
       }),
     );

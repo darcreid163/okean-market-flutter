@@ -9,7 +9,8 @@ class Packing {
     final text = unit.isNotEmpty && value.isNotEmpty
         ? '$value $unit'
         : name.toLowerCase();
-    if (RegExp(r'\d\s*(?:кг|г|гр)\s*[xх×*]\s*\d').hasMatch(name.toLowerCase()))return null;
+    if (RegExp(r'\d\s*(?:кг|г|гр)\s*[xх×*]\s*\d').hasMatch(name.toLowerCase()))
+      return null;
     if (RegExp(r'\d\s*[-–×хx*]\s*\d|~|≈|весов|за кг|/кг|от \d').hasMatch(text))
       return null;
     final matches = RegExp(

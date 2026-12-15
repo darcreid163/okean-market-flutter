@@ -22,6 +22,7 @@ class FavoritesController extends ChangeNotifier {
     error = null;
     notifyListeners();
   }
+
   String? error;
 
   bool contains(int productId) => items.any((item) => item.id == productId);
