@@ -166,6 +166,7 @@ class CartData {
     this.currencyDecimals = AppConfig.defaultCurrencyDecimals,
     this.needsShipping = true,
     this.needsPayment = true,
+    this.paymentIds,
   });
 
   final List<CartItemData> items;
@@ -175,6 +176,13 @@ class CartData {
   final int currencyDecimals;
   final bool needsShipping;
   final bool needsPayment;
+  final List<String>? paymentIds;
+
+  List<PaymentMethodOption> get methods => AppConfig.paymentMethods
+      .where((method) => paymentIds?.contains(method.id) ?? true)
+      .toList();
+
+  bool accepts(String id) => methods.any((method) => method.id == id);
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -221,6 +229,9 @@ class CartData {
       currencySymbol: symbol,
       currencyDecimals: minor,
       needsShipping: readBool(json['needs_shipping'], true),
+      paymentIds: json.containsKey('payment_methods')
+          ? readList(json['payment_methods']).whereType<String>().toList()
+          : null,
       needsPayment: readBool(json['needs_payment'], true),
     );
   }

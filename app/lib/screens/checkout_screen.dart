@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_scope.dart';
-import '../core/config/app_config.dart';
 import '../core/utils/money.dart';
 import '../models/user_profile.dart';
 
@@ -21,8 +20,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final formKey = GlobalKey<FormState>();
   late final Map<String, TextEditingController> fields;
   bool initialized = false;
-  String paymentMethod = AppConfig.paymentMethods.first.id;
-  String? selectedRate;
+  String? paymentMethod;
+
+  String? get selectedPayment {
+    final cart = AppScope.of(context).cart.cart;
+    if (!cart.needsPayment) return '';
+    if (cart.accepts(paymentMethod ?? '')) return paymentMethod;
+    return cart.methods.firstOrNull?.id;
+  }
   bool calculating = false;
 
   @override
@@ -94,7 +99,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               _field('postcode', 'Индекс', required: false),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: calculating ? null : _calculateDelivery,
+                onPressed: calculating || services.cart.busy
+                    ? null
+                    : _calculateDelivery,
                 icon: const Icon(Icons.local_shipping_outlined),
                 label: const Text('Рассчитать доставку'),
               ),
@@ -108,7 +115,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   (rate) => RadioListTile<String>(
                     value: rate.rateId,
                     groupValue:
-                        selectedRate ??
                         services.cart.cart.shippingRates
                             .where((item) => item.selected)
                             .map((item) => item.rateId)
@@ -122,28 +128,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                     onChanged: (value) async {
-                      if (value == null) return;
-                      setState(() => selectedRate = value);
+                      if (value == null || services.cart.busy) return;
                       await services.cart.selectShipping(value);
                     },
                   ),
                 ),
               ],
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: paymentMethod,
-                decoration: const InputDecoration(labelText: 'Оплата'),
-                items: AppConfig.paymentMethods
-                    .map(
-                      (item) => DropdownMenuItem(
-                        value: item.id,
-                        child: Text(item.title),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) =>
-                    setState(() => paymentMethod = value ?? paymentMethod),
-              ),
+              if (services.cart.cart.needsPayment)
+                if (selectedPayment == null)
+                  const Text('Нет доступных способов оплаты. Свяжитесь с нами.')
+                else
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(selectedPayment),
+                    initialValue: selectedPayment,
+                    decoration: const InputDecoration(labelText: 'Оплата'),
+                    items: services.cart.cart.methods
+                        .map(
+                          (item) => DropdownMenuItem(
+                            value: item.id,
+                            child: Text(item.title),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) => setState(() => paymentMethod = value),
+                  ),
               const SizedBox(height: 12),
               TextField(
                 controller: fields['note'],
@@ -159,8 +168,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
               const SizedBox(height: 18),
               FilledButton(
-                onPressed: services.cart.loading ? null : _placeOrder,
-                child: services.cart.loading
+                onPressed:
+                    services.cart.busy ||
+                        calculating ||
+                        services.cart.cart.isEmpty ||
+                        selectedPayment == null
+                    ? null
+                    : _placeOrder,
+                child: services.cart.busy
                     ? const SizedBox.square(
                         dimension: 22,
                         child: CircularProgressIndicator(
@@ -216,10 +231,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!(formKey.currentState?.validate() ?? false)) return;
     final services = AppScope.of(context);
     try {
+      final method = selectedPayment;
+      if (services.cart.busy || calculating || method == null) return;
       final result = await services.cart.checkout(
         billing: address,
         shipping: address,
-        paymentMethod: paymentMethod,
+        paymentMethod: method,
         note: fields['note']!.text.trim(),
       );
       if (!mounted) return;

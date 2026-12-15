@@ -22,6 +22,8 @@ class CartController extends ChangeNotifier {
 
   CartData cart = const CartData();
   bool loading = false;
+  bool _placingOrder = false;
+  bool get busy => loading || mutating || _placingOrder;
   bool mutating = false;
   String? error;
 
@@ -75,31 +77,39 @@ class CartController extends ChangeNotifier {
     required String paymentMethod,
     String note = '',
   }) async {
+    if (_placingOrder) throw Exception('Заказ уже отправляется');
+    final epoch = _epoch;
+    _placingOrder = true;
+    error = null;
+    notifyListeners();
     try {
       final result = await _enqueue(() async {
-        mutating = true;
-        error = null;
-        notifyListeners();
-        try {
-          return await _repository.checkout(
-            billing: billing,
-            shipping: shipping,
-            paymentMethod: paymentMethod,
-            note: note,
-          );
-        } finally {
-          mutating = false;
-          notifyListeners();
+        if (epoch != _epoch) throw Exception('Сеанс изменился');
+        if (cart.isEmpty) throw Exception('Корзина пуста');
+        if (cart.needsPayment && !cart.accepts(paymentMethod)) {
+          throw Exception('Выберите доступный способ оплаты');
         }
+        return _repository.checkout(
+          billing: billing,
+          shipping: shipping,
+          paymentMethod: cart.needsPayment ? paymentMethod : '',
+          note: note,
+        );
       });
-      // The server creates the order and empties the cart. Refresh from the
-      // server instead of guessing the new state locally.
+      if (epoch != _epoch) throw Exception('Сеанс изменился');
+      if (result.orderId <= 0) {
+        throw Exception('Проверьте историю заказов перед повторной отправкой');
+      }
+      cart = const CartData();
       await load();
+      if (epoch != _epoch) throw Exception('Сеанс изменился');
       return result;
     } on Exception catch (exception) {
-      error = exception.toString();
-      notifyListeners();
+      if (epoch == _epoch) error = exception.toString();
       rethrow;
+    } finally {
+      _placingOrder = false;
+      notifyListeners();
     }
   }
 
