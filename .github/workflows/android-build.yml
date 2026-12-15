@@ -14,10 +14,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-android-v060:
+  storefront:
+    name: Проверка публичного каталога
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ci/check_store.py
+
+  build-android-v063:
     name: Проверка и сборка APK 0.6.3
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -131,8 +141,18 @@ jobs:
       - name: Проверить форматирование
         run: cat "$RUNNER_TEMP/format.patch" && test ! -s "$RUNNER_TEMP/format.patch"
 
+  publish:
+    needs: [build-android-v063, storefront]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: okean-market-android-v0.6.3-release
+          path: artifacts
       - name: Опубликовать APK в GitHub Releases
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.6.3

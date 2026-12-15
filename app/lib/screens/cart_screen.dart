@@ -533,7 +533,7 @@ class _CheckoutBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 shape: const StadiumBorder(),
               ),
-              onPressed: controller.mutating
+              onPressed: controller.busy
                   ? null
                   : () => Navigator.push(
                       context,
