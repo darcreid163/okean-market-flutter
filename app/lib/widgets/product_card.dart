@@ -34,7 +34,6 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -156,7 +155,19 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-BuyControl(product:product,cart:cart,onOpen:onOpen,onAdd:onAdd),
-],),),],),),),);
-}
+                    BuyControl(
+                      product: product,
+                      cart: cart,
+                      onOpen: onOpen,
+                      onAdd: onAdd,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -14,7 +14,7 @@ class OrderItemData {
     this.sku = '',
     this.image = '',
     this.productId = 0,
- this.variationId=0,
+    this.variationId = 0,
   });
 
   final String name;
@@ -23,7 +23,7 @@ class OrderItemData {
   final double total;
   final String image;
   final int productId;
- final int variationId;
+  final int variationId;
 
   factory OrderItemData.fromJson(Map<String, dynamic> json) => OrderItemData(
     name: decodeHtmlEntities(readString(json['name'])),
@@ -31,7 +31,8 @@ class OrderItemData {
     quantity: readInt(json['quantity']),
     total: readDouble(json['total']),
     image: readString(json['image']),
-    productId: readInt(json['product_id']),variationId:readInt(json['variation_id']),
+    productId: readInt(json['product_id']),
+    variationId: readInt(json['variation_id']),
   );
 }
 

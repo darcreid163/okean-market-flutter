@@ -310,7 +310,9 @@ class _CompactImageTile extends StatelessWidget {
               height: double.infinity,
               child: ColoredBox(
                 color: AppTheme.purpleSoft,
-                child: icon==Icons.category_outlined?MarketPhoto(title,image):image.isEmpty
+                child: icon == Icons.category_outlined
+                    ? MarketPhoto(title, image)
+                    : image.isEmpty
                     ? Icon(icon, color: AppTheme.purple, size: 28)
                     : CachedNetworkImage(
                         imageUrl: image,

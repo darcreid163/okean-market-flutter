@@ -1,5 +1,6 @@
 """Read-only public storefront smoke test. Never log response bodies."""
 import json
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 BASE = "https://okean.market/wp-json/"
@@ -15,6 +16,9 @@ def get(path):
 
 def check(path):
     data = get(path)
+    if "delivery/lookup?" in path:
+        threshold = float(data.get("free_threshold") or 0)
+        return f"city found={bool(data.get('found'))}, threshold={threshold}"
     if path.endswith("/home"):
         blocks = ("banners", "quick_actions", "sections")
         if not any(isinstance(data.get(key), list) and data[key] for key in blocks):
@@ -32,7 +36,8 @@ def check(path):
 
 if __name__ == "__main__":
     failed = False
-    for route in ("okean-mobile/v1/home", "okean-mobile/v1/catalog/categories",
+    lookup = "okean-mobile/v1/delivery/lookup?" + urlencode({"city": "Тольятти", "subtotal": 2350})
+    for route in (lookup, "okean-mobile/v1/home", "okean-mobile/v1/catalog/categories",
                   "okean-mobile/v1/catalog/products?per_page=2", "wc/store/v1/cart"):
         try:
             print(route, check(route))

@@ -97,10 +97,9 @@ jobs:
           set -euo pipefail
           flutter pub get
           dart format lib test
-          echo "PATCH=$(git diff -- lib test | gzip | base64 -w0)"
+          git diff --exit-code -- lib test
           flutter analyze --no-fatal-infos
           flutter test --reporter expanded
-          git diff --quiet -- lib test
 
 
       - name: Собрать Release APK для внутреннего тестирования

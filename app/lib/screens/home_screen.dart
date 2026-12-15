@@ -58,11 +58,23 @@ class HomeScreen extends StatelessWidget {
         builder: (context, _) {
           final content = services.home.content;
           final products = services.catalog.products;
-          final categories=services.catalog.categories;
-          HomeBanner feature(int index,String title,String subtitle){
-          final slug=categories.where((item)=>foodIndex(item.name)==index).firstOrNull?.slug;
-          return HomeBanner(id:'studio-$index',title:title,subtitle:subtitle,imageUrl:'assets/images/hero${index==0?0:1}.webp',actionType:slug==null?'categories':'category',actionValue:slug??'',buttonLabel:slug==null?'Все категории':'В каталог');
+          final categories = services.catalog.categories;
+          HomeBanner feature(int index, String title, String subtitle) {
+            final slug = categories
+                .where((item) => foodIndex(item.name) == index)
+                .firstOrNull
+                ?.slug;
+            return HomeBanner(
+              id: 'studio-$index',
+              title: title,
+              subtitle: subtitle,
+              imageUrl: 'assets/images/hero${index == 0 ? 0 : 1}.webp',
+              actionType: slug == null ? 'categories' : 'category',
+              actionValue: slug ?? '',
+              buttonLabel: slug == null ? 'Все категории' : 'В каталог',
+            );
           }
+
           final saleProducts = products.where((item) => item.onSale).toList();
           final firstSection = saleProducts.isEmpty ? products : saleProducts;
 
@@ -101,7 +113,15 @@ class HomeScreen extends StatelessWidget {
                   ),
                 SliverToBoxAdapter(
                   child: _BannerCarousel(
-                    banners: [feature(0,'Морепродукты','Креветки и морские деликатесы'),...content.banners,feature(2,'Паназия','Всё для азиатской кухни')],
+                    banners: [
+                      feature(
+                        0,
+                        'Морепродукты',
+                        'Креветки и морские деликатесы',
+                      ),
+                      ...content.banners,
+                      feature(2, 'Паназия', 'Всё для азиатской кухни'),
+                    ],
                     settings: content.bannerSettings,
                     onTap: (banner) => _handleAction(
                       context,
@@ -120,9 +140,27 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-SliverToBoxAdapter(child:ListenableBuilder(listenable:Listenable.merge([services.favorites,services.cart]),builder:(context,_){
-final picks=suggested(products,services.favorites.items,services.cart.cart.items.map((line)=>line.id).toSet());
-return _ProductShelf(title:'Для вас',subtitle:'По избранному и корзине',products:picks,onOpenAll:()=>onOpenTab(1));})),
+                SliverToBoxAdapter(
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([
+                      services.favorites,
+                      services.cart,
+                    ]),
+                    builder: (context, _) {
+                      final picks = suggested(
+                        products,
+                        services.favorites.items,
+                        services.cart.cart.items.map((line) => line.id).toSet(),
+                      );
+                      return _ProductShelf(
+                        title: 'Для вас',
+                        subtitle: 'По избранному и корзине',
+                        products: picks,
+                        onOpenAll: () => onOpenTab(1),
+                      );
+                    },
+                  ),
+                ),
                 SliverToBoxAdapter(
                   child: _ProductShelf(
                     title: content.sections.isEmpty
@@ -594,12 +632,16 @@ class _BannerCard extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FractionallySizedBox(
-                    widthFactor: banner.imageUrl.startsWith('assets/')?1:0.68,
-                    child: banner.imageUrl.startsWith('assets/images/hero')?Image.asset(banner.imageUrl,fit:BoxFit.cover):CachedNetworkImage(
-                      imageUrl: banner.imageUrl,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => const SizedBox.shrink(),
-                    ),
+                    widthFactor: banner.imageUrl.startsWith('assets/')
+                        ? 1
+                        : 0.68,
+                    child: banner.imageUrl.startsWith('assets/images/hero')
+                        ? Image.asset(banner.imageUrl, fit: BoxFit.cover)
+                        : CachedNetworkImage(
+                            imageUrl: banner.imageUrl,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, _, _) => const SizedBox.shrink(),
+                          ),
                   ),
                 ),
               DecoratedBox(
@@ -831,8 +873,8 @@ class _CategoryStrip extends StatelessWidget {
                           ],
                         ),
                         clipBehavior: Clip.antiAlias,
-child: MarketPhoto(category.name,category.image),
-),
+                        child: MarketPhoto(category.name, category.image),
+                      ),
                       const SizedBox(height: 6),
                       Text(
                         category.name,

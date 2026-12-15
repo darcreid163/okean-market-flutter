@@ -20,7 +20,7 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([services.cart,services.session]),
+      listenable: Listenable.merge([services.cart, services.session]),
       builder: (context, _) {
         final controller = services.cart;
         final cart = controller.cart;
@@ -73,10 +73,11 @@ class CartScreen extends StatelessWidget {
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-      itemCount: cart.items.length+1,
+      itemCount: cart.items.length + 1,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        if(index==0)return DeliveryProgress(cart);final item = cart.items[index-1];
+        if (index == 0) return DeliveryProgress(cart);
+        final item = cart.items[index - 1];
         return _CartLine(
           item: item,
           cart: cart,
