@@ -4,6 +4,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../widgets/market_photos.dart';
 
 import '../core/app_scope.dart';
 import '../core/app_services.dart';
@@ -115,7 +116,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             image: item.image ?? '',
             icon: Icons.category_outlined,
             onTap: () async {
-              await services.catalog.reload(category: item.slug);
+              await services.catalog.reload(
+                category: item.slug,
+                brand: '',
+                query: '',
+              );
               widget.onOpenCatalog();
             },
           );
@@ -162,7 +167,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             image: item.image,
             icon: Icons.sell_outlined,
             onTap: () async {
-              await services.catalog.reload(brand: item.slug);
+              await services.catalog.reload(
+                brand: item.slug,
+                category: '',
+                query: '',
+              );
               widget.onOpenCatalog();
             },
           );
@@ -309,7 +318,9 @@ class _CompactImageTile extends StatelessWidget {
               height: double.infinity,
               child: ColoredBox(
                 color: AppTheme.purpleSoft,
-                child: image.isEmpty
+                child: icon == Icons.category_outlined
+                    ? MarketPhoto(title, image)
+                    : image.isEmpty
                     ? Icon(icon, color: AppTheme.purple, size: 28)
                     : CachedNetworkImage(
                         imageUrl: image,

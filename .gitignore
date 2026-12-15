@@ -1,0 +1,9 @@
+*.jks
+*.p12
+*.keystore
+*.pem
+**/key.properties
+**/.signing/
+**/.dart_tool/
+**/build/
+__pycache__/

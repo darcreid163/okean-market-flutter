@@ -23,6 +23,21 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   static const _assistantVisibleKey = 'okean_assistant_visible';
 
+  final searchFocus = FocusNode();
+
+  @override
+  void dispose() {
+    searchFocus.dispose();
+    super.dispose();
+  }
+
+  void openSearch() {
+    openTab(1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && index == 1) searchFocus.requestFocus();
+    });
+  }
+
   int index = 0;
   int discoverTab = 0;
   bool assistantVisible = true;
@@ -51,6 +66,7 @@ class _MainShellState extends State<MainShell> {
 
   void openTab(int value) {
     if (value < 0 || value > 4) return;
+    searchFocus.unfocus();
     setState(() => index = value);
   }
 
@@ -68,11 +84,18 @@ class _MainShellState extends State<MainShell> {
     final pages = [
       HomeScreen(
         onOpenTab: openTab,
+        onSearch: openSearch,
         assistantVisible: assistantVisible,
         onAssistantVisibilityChanged: setAssistantVisible,
         onOpenDiscoverTab: openDiscoverTab,
       ),
-      const CatalogScreen(),
+      ListenableBuilder(
+        listenable: services.session,
+        builder: (context, _) => CatalogScreen(
+          key: ValueKey(services.session.profile?.id),
+          searchFocus: searchFocus,
+        ),
+      ),
       DiscoverScreen(initialTab: discoverTab, onOpenCatalog: () => openTab(1)),
       const CartScreen(),
       const ProfileScreen(),
@@ -112,9 +135,13 @@ class _MainShellState extends State<MainShell> {
               icon: Badge(
                 isLabelVisible: services.cart.cart.itemCount > 0,
                 label: Text('${services.cart.cart.itemCount}'),
-                child: const Icon(Icons.shopping_cart_outlined),
+                child: const Icon(Icons.shopping_bag_outlined),
               ),
-              selectedIcon: const Icon(Icons.shopping_cart),
+              selectedIcon: Badge.count(
+                count: services.cart.cart.itemCount,
+                isLabelVisible: services.cart.cart.itemCount > 0,
+                child: const Icon(Icons.shopping_bag_rounded),
+              ),
               label: 'Корзина',
             ),
             const NavigationDestination(

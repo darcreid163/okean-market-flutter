@@ -9,16 +9,16 @@ import 'package:flutter/material.dart';
 /// бирюзовый — для акцентов, светлый ледяной фон — для рабочих экранов.
 /// Старые имена purple/blue оставлены как совместимые aliases.
 abstract final class AppTheme {
-  static const Color ocean = Color(0xFF087FA3);
-  static const Color oceanDark = Color(0xFF07516D);
-  static const Color oceanDeep = Color(0xFF073B55);
-  static const Color oceanLight = Color(0xFFDDF3F7);
-  static const Color oceanSoft = Color(0xFFF0F8FA);
-  static const Color turquoise = Color(0xFF18A6A6);
+  static const Color ocean = Color(0xFF006D79);
+  static const Color oceanDark = Color(0xFF10374B);
+  static const Color oceanDeep = Color(0xFF092B40);
+  static const Color oceanLight = Color(0xFFCFF5E9);
+  static const Color oceanSoft = Color(0xFFF2F7F7);
+  static const Color turquoise = Color(0xFF008272);
   static const Color turquoiseLight = Color(0xFFDDF5F1);
   static const Color cyan = Color(0xFF31B8D2);
   static const Color orange = Color(0xFFFF8A3D);
-  static const Color green = Color(0xFF16A36A);
+  static const Color green = Color(0xFF087455);
   static const Color red = Color(0xFFDC2626);
 
   // Совместимость с существующими экранами, использующими прежние имена.
@@ -32,28 +32,28 @@ abstract final class AppTheme {
 
   static const Color navy = oceanDeep;
   static const Color blue = ocean;
-  static const Color surface = Color(0xFFF3F8FA);
-  static const Color text = Color(0xFF153343);
-  static const Color muted = Color(0xFF66808D);
-  static const Color stroke = Color(0x1A07516D);
+  static const Color surface = Color(0xFFF4F7F8);
+  static const Color text = Color(0xFF112F41);
+  static const Color muted = Color(0xFF546C78);
+  static const Color stroke = Color(0x1A10374B);
 
-  static const double cardRadius = 24;
+  static const double cardRadius = 18;
   static const double fieldRadius = 16;
 
   static const LinearGradient headerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF064B68), Color(0xFF087FA3), Color(0xFF19A6B7)],
+    colors: [Color(0xFF092B40), Color(0xFF006D79), Color(0xFF006D79)],
   );
 
   static const LinearGradient promoGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF073B55), Color(0xFF087FA3), Color(0xFF18A6A6)],
+    colors: [Color(0xFF092B40), Color(0xFF006D79), Color(0xFF008272)],
   );
 
   static List<BoxShadow> get cardShadow => const [
-    BoxShadow(color: Color(0x1407516D), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x1410374B), blurRadius: 24, offset: Offset(0, 8)),
   ];
 
   static ThemeData light() {
@@ -138,7 +138,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 52),
           foregroundColor: oceanDark,
-          side: const BorderSide(color: Color(0x40087FA3)),
+          side: const BorderSide(color: Color(0x40006D79)),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(fieldRadius),
@@ -166,8 +166,8 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
         elevation: 0,
-        height: 68,
-        indicatorColor: oceanLight,
+        height: 72,
+        indicatorColor: oceanDeep,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 11,
@@ -179,7 +179,7 @@ abstract final class AppTheme {
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            color: states.contains(WidgetState.selected) ? oceanDark : muted,
+            color: states.contains(WidgetState.selected) ? Colors.white : muted,
           ),
         ),
       ),

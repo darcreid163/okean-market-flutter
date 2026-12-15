@@ -2,6 +2,9 @@
 // Author: Андриянов Николай Геннадьевич. Сис-Админ Океан.
 // Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
 
+import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../state/shop_history.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -67,7 +70,10 @@ class AppServices {
       runtime: runtime,
       session: SessionController(AuthRepository(mobileApi, tokenStore)),
       home: HomeController(mobileApi),
-      catalog: CatalogController(CatalogRepository(mobileApi)),
+      catalog: CatalogController(
+        CatalogRepository(mobileApi),
+        history: ShopHistory(await SharedPreferences.getInstance()),
+      ),
       discovery: DiscoveryController(mobileApi),
       favorites: FavoritesController(
         FavoritesRepository(accountRepository, preferences),
@@ -77,14 +83,16 @@ class AppServices {
     );
 
     await services.session.restore();
+    services.catalog.history?.switchUser(services.session.profile?.id);
     if (runtime.maintenance || runtime.requiresUpdate) {
       return services;
     }
 
+    unawaited(services.discovery.initialize());
     await Future.wait([
       services.home.load(),
       services.catalog.initialize(),
-      services.discovery.initialize(),
+
       services.favorites.load(authenticated: services.session.authenticated),
       services.cart.load(),
     ]);
@@ -114,9 +122,34 @@ class AppServices {
     account: account,
   );
 
+  Future<void> synchronize() async {
+    final previous = session.profile;
+    if (previous == null) return;
+    final current = await mobileApi.me();
+    if (session.profile?.id != previous.id || current.id != previous.id) return;
+    session.updateProfile(current);
+    if (previous.customerType != current.customerType) catalog.invalidate();
+    await Future.wait([
+      account.loadOrders(),
+      favorites.load(authenticated: true),
+      cart.load(),
+      catalog.reload(refresh: true),
+    ]);
+    if (account.error != null ||
+        favorites.error != null ||
+        cart.error != null ||
+        catalog.error != null)
+      throw Exception('Не все данные удалось обновить');
+  }
+
   Future<void> afterLogin() async {
+    catalog.invalidate();
+    favorites.reset();
+    catalog.history?.switchUser(session.profile?.id);
+    account.clearOrders();
     await Future.wait([
       home.load(),
+      catalog.reload(),
       favorites.load(authenticated: true),
       cart.load(),
       account.loadOrders(),
@@ -124,9 +157,14 @@ class AppServices {
   }
 
   Future<void> afterLogout() async {
+    catalog.invalidate();
+    favorites.reset();
+    catalog.history?.switchUser(null);
+    account.clearOrders();
     cart.clear();
     await Future.wait([
       home.load(),
+      catalog.reload(),
       favorites.load(authenticated: false),
       cart.load(),
     ]);

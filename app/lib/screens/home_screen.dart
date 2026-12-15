@@ -10,10 +10,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_scope.dart';
 import '../core/theme/app_theme.dart';
-import '../core/utils/money.dart';
 import '../models/home_content.dart';
 import '../models/product.dart';
 import '../models/product_category.dart';
+import '../widgets/product_card.dart';
+import '../widgets/market_photos.dart';
 import 'contacts_screen.dart';
 import 'delivery_lookup_screen.dart';
 import 'favorites_screen.dart';
@@ -26,10 +27,12 @@ class HomeScreen extends StatelessWidget {
     required this.assistantVisible,
     required this.onAssistantVisibilityChanged,
     this.onOpenDiscoverTab,
+    this.onSearch,
     super.key,
   });
 
   final ValueChanged<int> onOpenTab;
+  final VoidCallback? onSearch;
   final bool assistantVisible;
   final ValueChanged<bool> onAssistantVisibilityChanged;
 
@@ -55,6 +58,23 @@ class HomeScreen extends StatelessWidget {
         builder: (context, _) {
           final content = services.home.content;
           final products = services.catalog.products;
+          final categories = services.catalog.categories;
+          HomeBanner feature(int index, String title, String subtitle) {
+            final slug = categories
+                .where((item) => foodIndex(item.name) == index)
+                .firstOrNull
+                ?.slug;
+            return HomeBanner(
+              id: 'studio-$index',
+              title: title,
+              subtitle: subtitle,
+              imageUrl: 'assets/images/hero${index == 0 ? 0 : 1}.webp',
+              actionType: slug == null ? 'categories' : 'category',
+              actionValue: slug ?? '',
+              buttonLabel: slug == null ? 'Все категории' : 'В каталог',
+            );
+          }
+
           final saleProducts = products.where((item) => item.onSale).toList();
           final firstSection = saleProducts.isEmpty ? products : saleProducts;
 
@@ -63,7 +83,7 @@ class HomeScreen extends StatelessWidget {
             onRefresh: () async {
               await Future.wait([
                 services.home.load(),
-                services.catalog.reload(),
+                services.catalog.reload(refresh: true),
               ]);
             },
             child: CustomScrollView(
@@ -72,15 +92,40 @@ class HomeScreen extends StatelessWidget {
                 SliverToBoxAdapter(
                   child: _Header(
                     appName: content.appName,
-                    onSearch: () => onOpenTab(1),
-                    onCart: () => onOpenTab(3),
+                    onFavorites: () => _handleAction(context, 'favorites', ''),
                     assistantVisible: assistantVisible,
                     onAssistantVisibilityChanged: onAssistantVisibilityChanged,
                   ),
                 ),
+                PinnedHeaderSliver(
+                  child: _MarketSearch(onTap: onSearch ?? () => onOpenTab(1)),
+                ),
+                if (services.catalog.categories.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _CategoryStrip(
+                      categories: services.catalog.categories,
+                      onTap: (category) {
+                        services.catalog.reload(
+                          category: category.slug,
+                          brand: "",
+                          query: "",
+                        );
+                        onOpenTab(1);
+                      },
+                      onOpenAll: () => _openDiscover(0),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: _BannerCarousel(
-                    banners: content.banners,
+                    banners: [
+                      feature(
+                        0,
+                        'Морепродукты',
+                        'Креветки и морские деликатесы',
+                      ),
+                      ...content.banners,
+                      feature(2, 'Паназия', 'Всё для азиатской кухни'),
+                    ],
                     settings: content.bannerSettings,
                     onTap: (banner) => _handleAction(
                       context,
@@ -99,17 +144,27 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (services.catalog.categories.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: _CategoryStrip(
-                      categories: services.catalog.categories,
-                      onTap: (category) async {
-                        await services.catalog.reload(category: category.slug);
-                        onOpenTab(1);
-                      },
-                      onOpenAll: () => _openDiscover(0),
-                    ),
+                SliverToBoxAdapter(
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([
+                      services.favorites,
+                      services.cart,
+                    ]),
+                    builder: (context, _) {
+                      final picks = suggested(
+                        products,
+                        services.favorites.items,
+                        services.cart.cart.items.map((line) => line.id).toSet(),
+                      );
+                      return _ProductShelf(
+                        title: 'Для вас',
+                        subtitle: 'По избранному и корзине',
+                        products: picks,
+                        onOpenAll: () => onOpenTab(1),
+                      );
+                    },
                   ),
+                ),
                 SliverToBoxAdapter(
                   child: _ProductShelf(
                     title: content.sections.isEmpty
@@ -158,7 +213,7 @@ class HomeScreen extends StatelessWidget {
     final services = AppScope.of(context);
     switch (type) {
       case 'category':
-        await services.catalog.reload(category: value);
+        await services.catalog.reload(category: value, brand: "", query: "");
         onOpenTab(1);
         return;
       case 'product':
@@ -248,28 +303,23 @@ class HomeScreen extends StatelessWidget {
 class _Header extends StatelessWidget {
   const _Header({
     required this.appName,
-    required this.onSearch,
-    required this.onCart,
+    required this.onFavorites,
     required this.assistantVisible,
     required this.onAssistantVisibilityChanged,
   });
 
   final String appName;
-  final VoidCallback onSearch;
-  final VoidCallback onCart;
+  final VoidCallback onFavorites;
   final bool assistantVisible;
   final ValueChanged<bool> onAssistantVisibilityChanged;
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      gradient: AppTheme.headerGradient,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
-    ),
+    decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
     child: SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
         child: Column(
           children: [
             Row(
@@ -312,7 +362,7 @@ class _Header extends StatelessWidget {
                         ),
                       ),
                       const Text(
-                        'Продукты для дома и бизнеса',
+                        'Для дома и бизнеса',
                         style: TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
@@ -321,9 +371,9 @@ class _Header extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: _HeaderIcon(
-                    icon: Icons.shopping_bag_outlined,
-                    tooltip: 'Корзина',
-                    onTap: onCart,
+                    icon: Icons.favorite_border_rounded,
+                    tooltip: 'Избранное',
+                    onTap: onFavorites,
                   ),
                 ),
                 PopupMenuButton<String>(
@@ -373,55 +423,39 @@ class _Header extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-            Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onSearch,
-                child: const SizedBox(
-                  height: 54,
-                  child: Row(
-                    children: [
-                      SizedBox(width: 16),
-                      Icon(Icons.search_rounded, color: AppTheme.purple),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Найти товар или артикул',
-                          style: TextStyle(
-                            color: AppTheme.muted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.qr_code_scanner_rounded,
-                        color: AppTheme.purpleAccent,
-                      ),
-                      SizedBox(width: 16),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Row(
-              children: [
-                _HeaderChip(
-                  icon: Icons.local_shipping_outlined,
-                  label: 'Доставка по городу',
-                ),
-                SizedBox(width: 8),
-                _HeaderChip(
-                  icon: Icons.verified_outlined,
-                  label: 'Оптовые цены',
-                ),
-              ],
-            ),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+class _MarketSearch extends StatelessWidget {
+  const _MarketSearch({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      gradient: AppTheme.headerGradient,
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+    ),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        leading: const Icon(Icons.search_rounded, color: AppTheme.ocean),
+        title: const Text(
+          'Название или артикул',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: AppTheme.muted, fontSize: 15),
+        ),
+        trailing: const Icon(Icons.arrow_forward_rounded, size: 20),
       ),
     ),
   );
@@ -443,37 +477,6 @@ class _HeaderIcon extends StatelessWidget {
     tooltip: tooltip,
     onPressed: onTap,
     icon: Icon(icon, color: Colors.white),
-  );
-}
-
-class _HeaderChip extends StatelessWidget {
-  const _HeaderChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.16),
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: Colors.white),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
-    ),
   );
 }
 
@@ -550,7 +553,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 196,
+            height: 110 + MediaQuery.textScalerOf(context).scale(14) * 9,
             child: PageView.builder(
               controller: _controller,
               itemCount: widget.banners.length,
@@ -633,51 +636,31 @@ class _BannerCard extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FractionallySizedBox(
-                    widthFactor: 0.52,
-                    child: CachedNetworkImage(
-                      imageUrl: banner.imageUrl,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => const SizedBox.shrink(),
-                    ),
+                    widthFactor: banner.imageUrl.startsWith('assets/')
+                        ? 1
+                        : 0.68,
+                    child: banner.imageUrl.startsWith('assets/images/hero')
+                        ? Image.asset(banner.imageUrl, fit: BoxFit.cover)
+                        : CachedNetworkImage(
+                            imageUrl: banner.imageUrl,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, _, _) => const SizedBox.shrink(),
+                          ),
                   ),
                 ),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      colors.first.withValues(alpha: 0.96),
-                      colors.first.withValues(alpha: 0.55),
+                      AppTheme.oceanDeep.withValues(alpha: 0.92),
+                      AppTheme.oceanDeep.withValues(alpha: 0.70),
                       Colors.transparent,
                     ],
                   ),
                 ),
               ),
-              Positioned(
-                right: -28,
-                top: -34,
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 44,
-                bottom: -54,
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.all(22),
+                padding: const EdgeInsets.all(18),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
@@ -698,6 +681,8 @@ class _BannerCard extends StatelessWidget {
                             ),
                             child: Text(
                               banner.badge,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
@@ -712,7 +697,7 @@ class _BannerCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 25,
+                            fontSize: 23,
                             height: 1.03,
                             fontWeight: FontWeight.w900,
                           ),
@@ -743,6 +728,8 @@ class _BannerCard extends StatelessWidget {
                             ),
                             child: Text(
                               banner.buttonLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppTheme.purple,
                                 fontSize: 12,
@@ -777,11 +764,11 @@ class _QuickActions extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: items.take(8).length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.9,
+        mainAxisExtent: 76 + MediaQuery.textScalerOf(context).scale(11) * 2.2,
       ),
       itemBuilder: (context, index) {
         final item = items[index];
@@ -853,13 +840,13 @@ class _CategoryStrip extends StatelessWidget {
       children: [
         _SectionHeader(
           title: 'Категории',
-          subtitle: 'Выберите раздел каталога',
+          subtitle: '',
           actionLabel: 'Все',
           onAction: onOpenAll,
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 116,
+          height: 84 + MediaQuery.textScalerOf(context).scale(12) * 2.5,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             scrollDirection: Axis.horizontal,
@@ -868,16 +855,15 @@ class _CategoryStrip extends StatelessWidget {
             itemBuilder: (context, index) {
               final category = categories[index];
               return SizedBox(
-                width: 82,
+                width: 90,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: () => onTap(category),
                   child: Column(
                     children: [
                       Container(
-                        width: 78,
-                        height: 78,
-                        padding: const EdgeInsets.all(10),
+                        width: 90,
+                        height: 72,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(22),
@@ -891,19 +877,7 @@ class _CategoryStrip extends StatelessWidget {
                           ],
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: category.image == null
-                            ? const Icon(
-                                Icons.set_meal_outlined,
-                                color: AppTheme.purple,
-                              )
-                            : CachedNetworkImage(
-                                imageUrl: category.image!,
-                                fit: BoxFit.contain,
-                                errorWidget: (_, _, _) => const Icon(
-                                  Icons.set_meal_outlined,
-                                  color: AppTheme.purple,
-                                ),
-                              ),
+                        child: MarketPhoto(category.name, category.image),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -1011,12 +985,12 @@ class _ProductShelf extends StatelessWidget {
           _SectionHeader(
             title: title,
             subtitle: subtitle,
-            actionLabel: 'Смотреть все',
+            actionLabel: 'Все',
             onAction: onOpenAll,
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 292,
+            height: ProductCard.height(context),
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
@@ -1041,200 +1015,41 @@ class _ShelfProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     return SizedBox(
-      width: 172,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppTheme.stroke),
-          boxShadow: AppTheme.cardShadow,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => Navigator.push<void>(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => ProductDetailScreen(productId: product.id),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Container(
-                        color: AppTheme.purpleSoft,
-                        padding: const EdgeInsets.all(10),
-                        child: product.imageUrl == null
-                            ? const Icon(
-                                Icons.set_meal_outlined,
-                                size: 46,
-                                color: AppTheme.purpleAccent,
-                              )
-                            : CachedNetworkImage(
-                                imageUrl: product.imageUrl!,
-                                fit: BoxFit.contain,
-                                errorWidget: (_, _, _) => const Icon(
-                                  Icons.broken_image_outlined,
-                                  color: AppTheme.purpleAccent,
-                                ),
-                              ),
-                      ),
-                      if (product.onSale)
-                        const Positioned(left: 8, top: 8, child: _SaleBadge()),
-                      Positioned(
-                        right: 6,
-                        top: 6,
-                        child: ListenableBuilder(
-                          listenable: services.favorites,
-                          builder: (context, _) => Material(
-                            color: Colors.white,
-                            shape: const CircleBorder(),
-                            child: IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Избранное',
-                              onPressed: () => services.favorites.toggle(
-                                product,
-                                authenticated: services.session.authenticated,
-                              ),
-                              icon: Icon(
-                                services.favorites.contains(product.id)
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                size: 19,
-                                color: services.favorites.contains(product.id)
-                                    ? AppTheme.pink
-                                    : AppTheme.muted,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        product.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          height: 1.16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              formatMoney(
-                                product.price,
-                                symbol: product.currencySymbol,
-                                decimals: product.currencyDecimals,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppTheme.purpleDeep,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          ListenableBuilder(
-                            listenable: services.cart,
-                            builder: (context, _) => _AddButton(
-                              enabled:
-                                  product.purchasable &&
-                                  product.inStock &&
-                                  !services.cart.mutating,
-                              onTap: () async {
-                                final ok = await services.cart.add(product.id);
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      ok
-                                          ? 'Товар добавлен в корзину.'
-                                          : services.cart.error ??
-                                                'Не удалось добавить товар.',
-                                    ),
-                                    duration: const Duration(seconds: 1),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+      width: 176,
+      child: ListenableBuilder(
+        listenable: services.favorites,
+        builder: (context, _) => ProductCard(
+          cart: services.cart,
+          product: product,
+          favorite: services.favorites.contains(product.id),
+          onOpen: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => ProductDetailScreen(productId: product.id),
             ),
           ),
+          onFavorite: () => services.favorites.toggle(
+            product,
+            authenticated: services.session.authenticated,
+          ),
+          onAdd: () async {
+            final ok = await services.cart.add(product.id);
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  ok
+                      ? 'Товар добавлен в корзину'
+                      : services.cart.error ?? 'Не удалось добавить товар',
+                ),
+                duration: const Duration(seconds: 1),
+              ),
+            );
+          },
         ),
       ),
     );
   }
-}
-
-class _AddButton extends StatelessWidget {
-  const _AddButton({required this.enabled, required this.onTap});
-
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: enabled ? AppTheme.purple : AppTheme.purpleLight,
-    borderRadius: BorderRadius.circular(13),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(13),
-      onTap: enabled ? onTap : null,
-      child: SizedBox(
-        width: 36,
-        height: 36,
-        child: Icon(
-          Icons.add_shopping_cart_rounded,
-          size: 18,
-          color: enabled ? Colors.white : AppTheme.purpleAccent,
-        ),
-      ),
-    ),
-  );
-}
-
-class _SaleBadge extends StatelessWidget {
-  const _SaleBadge();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(
-      color: AppTheme.orange,
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: const Text(
-      'Выгодно',
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 10,
-        fontWeight: FontWeight.w900,
-      ),
-    ),
-  );
 }
 
 class _ServiceBlock extends StatelessWidget {

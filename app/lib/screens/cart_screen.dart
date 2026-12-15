@@ -19,7 +19,7 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     return ListenableBuilder(
-      listenable: services.cart,
+      listenable: Listenable.merge([services.cart, services.session]),
       builder: (context, _) {
         final controller = services.cart;
         final cart = controller.cart;
@@ -131,69 +131,31 @@ class _CartHeader extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: const BoxDecoration(
       gradient: AppTheme.headerGradient,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
     ),
     child: SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Icon(
-                Icons.shopping_bag_rounded,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Корзина',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  Text(
-                    itemCount == 0
-                        ? 'Пока пусто — самое время наполнить'
-                        : '$itemCount ${_itemsWord(itemCount)} к оформлению',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (itemCount > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
+            const Expanded(
+              child: Text(
+                'Корзина',
+                style: TextStyle(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  '$itemCount',
-                  style: const TextStyle(
-                    color: AppTheme.purple,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
+            ),
+            Text(
+              '$itemCount ${_itemsWord(itemCount)}',
+              style: const TextStyle(
+                color: AppTheme.oceanLight,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ],
         ),
       ),
@@ -530,10 +492,10 @@ class _CheckoutBar extends StatelessWidget {
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 52),
-                padding: const EdgeInsets.symmetric(horizontal: 22),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: const StadiumBorder(),
               ),
-              onPressed: controller.mutating
+              onPressed: controller.busy
                   ? null
                   : () => Navigator.push(
                       context,

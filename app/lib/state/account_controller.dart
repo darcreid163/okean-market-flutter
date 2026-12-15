@@ -13,23 +13,42 @@ class AccountController extends ChangeNotifier {
 
   List<OrderData> orders = const [];
   bool loading = false;
+  int _ticket = 0;
+  int _page = 0;
+  bool hasMore = false;
   String? error;
 
-  Future<void> loadOrders() async {
+  Future<void> loadOrders() => _load(1);
+
+  Future<void> more() async {
+    if (!loading && hasMore) await _load(_page + 1);
+  }
+
+  Future<void> _load(int page) async {
+    final ticket = ++_ticket;
     loading = true;
     error = null;
     notifyListeners();
     try {
-      orders = (await _repository.orders()).items;
+      final result = await _repository.orders(page: page);
+      if (ticket != _ticket) return;
+      final seen = page == 1 ? <int>{} : orders.map((o) => o.id).toSet();
+      final fresh = result.items.where((o) => seen.add(o.id)).toList();
+      orders = page == 1 ? fresh : [...orders, ...fresh];
+      _page = page;
+      hasMore = fresh.isNotEmpty && page < result.pagination.totalPages;
     } on Exception catch (exception) {
-      error = exception.toString();
+      if (ticket == _ticket) error = exception.toString();
     } finally {
-      loading = false;
+      if (ticket == _ticket) loading = false;
       notifyListeners();
     }
   }
 
   void clearOrders() {
+    _ticket++;
+    hasMore = false;
+    loading = false;
     orders = const [];
     error = null;
     notifyListeners();

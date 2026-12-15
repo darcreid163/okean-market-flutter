@@ -3,12 +3,16 @@
 // Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../core/config/app_config.dart';
 
 import '../core/app_scope.dart';
 import '../core/theme/app_theme.dart';
 import '../models/user_profile.dart';
 import '../widgets/brand_logo.dart';
 import 'favorites_screen.dart';
+import 'contacts_screen.dart';
+import 'delivery_lookup_screen.dart';
 import 'login_screen.dart';
 import 'orders_screen.dart';
 import 'register_screen.dart';
@@ -84,7 +88,9 @@ class _ProfileHero extends StatelessWidget {
     final displayName = profile?.displayName.isNotEmpty == true
         ? profile!.displayName
         : 'Гость';
-    final initial = displayName.isEmpty ? 'О' : displayName[0].toUpperCase();
+    final initial = displayName.isEmpty
+        ? 'О'
+        : displayName.characters.first.toUpperCase();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
@@ -98,7 +104,7 @@ class _ProfileHero extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Профиль',
+              'Личный кабинет',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 26,
@@ -236,17 +242,7 @@ class _GuestBody extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 14),
-      const _InfoTile(
-        icon: Icons.local_shipping_outlined,
-        title: 'Доставка и самовывоз',
-        subtitle: 'Проверяйте маршруты и стоимость доставки.',
-      ),
-      const SizedBox(height: 10),
-      const _InfoTile(
-        icon: Icons.support_agent_rounded,
-        title: 'Менеджеры',
-        subtitle: 'Помогут с ассортиментом и оптовыми условиями.',
-      ),
+      const _Shortcuts(),
     ],
   );
 }
@@ -270,6 +266,28 @@ class _SignedInBody extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
+      _WooSync(key: ValueKey(profile.id), profile: profile),
+      if (profile.shipping.city.isNotEmpty || profile.billing.city.isNotEmpty)
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.location_on_outlined),
+            title: const Text('Город доставки'),
+            subtitle: Text(
+              profile.shipping.city.isNotEmpty
+                  ? profile.shipping.city
+                  : profile.billing.city,
+            ),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const DeliveryLookupScreen(),
+              ),
+            ),
+          ),
+        ),
+      const _Shortcuts(),
+      const SizedBox(height: 12),
+
       Card(
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(
@@ -339,43 +357,141 @@ class _SignedInBody extends StatelessWidget {
   );
 }
 
-class _InfoTile extends StatelessWidget {
-  const _InfoTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts();
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppTheme.stroke),
-    ),
-    child: Row(
-      children: [
-        Icon(icon, color: AppTheme.purple),
-        const SizedBox(width: 12),
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final link in [
+        (
+          Icons.local_shipping_outlined,
+          'Доставка',
+          const DeliveryLookupScreen(),
+        ),
+        (Icons.support_agent, 'Менеджеры', const ContactsScreen()),
+      ])
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: const TextStyle(color: AppTheme.muted, fontSize: 12.5),
+          child: Card(
+            margin: const EdgeInsets.all(4),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => link.$3),
               ),
-            ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Column(
+                  children: [
+                    Icon(link.$1, color: AppTheme.ocean),
+                    const SizedBox(height: 6),
+                    Text(link.$2, textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-      ],
-    ),
+    ],
   );
+}
+
+class _WooSync extends StatefulWidget {
+  const _WooSync({super.key, required this.profile});
+  final UserProfile profile;
+  @override
+  State<_WooSync> createState() => _WooSyncState();
+}
+
+class _WooSyncState extends State<_WooSync> with WidgetsBindingObserver {
+  bool busy = false;
+  bool external = false;
+  String? status;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && external && mounted) {
+      external = false;
+      sync();
+    }
+  }
+
+  Future<void> sync() async {
+    if (busy) return;
+    final services = AppScope.of(context);
+    setState(() {
+      busy = true;
+      status = null;
+    });
+    try {
+      await services.synchronize();
+      if (mounted) setState(() => status = 'Данные обновлены');
+    } on Exception {
+      if (mounted)
+        setState(
+          () => status =
+              'Не удалось обновить все данные. Повторите синхронизацию.',
+        );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.profile;
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            title: const Text('Мои данные'),
+            subtitle: Text(
+              [
+                p.billing.phone,
+                p.billing.company,
+                p.billing.address1,
+                p.shipping.address1,
+              ].where((x) => x.isNotEmpty).toSet().join(' · '),
+            ),
+            trailing: IconButton(
+              tooltip: 'Обновить данные',
+              onPressed: busy ? null : sync,
+              icon: const Icon(Icons.sync),
+            ),
+          ),
+          if (busy) const LinearProgressIndicator(),
+          if (status != null) Text(status!),
+          TextButton.icon(
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Изменить данные на сайте'),
+            onPressed: () async {
+              external = true;
+              try {
+                if (!await launchUrl(
+                  Uri.parse('${AppConfig.siteUrl}/my-account/'),
+                  mode: LaunchMode.externalApplication,
+                ))
+                  throw Exception();
+              } on Exception {
+                external = false;
+                if (mounted)
+                  setState(() => status = 'Не удалось открыть кабинет');
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }

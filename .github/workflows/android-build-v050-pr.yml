@@ -2,8 +2,6 @@
 # Copyright: © Андриянов Николай Геннадьевич. Сис-Админ Океан.
 name: Android APK 0.5.2 PR
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
